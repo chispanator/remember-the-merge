@@ -1,0 +1,3905 @@
+{
+ "source": "TxDOT STARS II (MS2 TCDS), https://txdot.public.ms2soft.com/tcds/tsearch.asp?loc=Txdot&mod=TCDS",
+ "retrieved": "2026-11-28",
+ "search": "County = Bexar, Located On = US0281: 170 records, filtered to US 281 mainline (alias US0281-KG; no ramps, no -XG/-AG frontage roads) between I-35 and just north of Loop 1604",
+ "positions": "nb_pos_m / sb_pos_m: meters along the handoff section 5 chains, from snapping TCDS lat/lon to the OSM mainline (tools/project_stations.py). nb + sb is about 25,650 for every station.",
+ "fields": {
+  "station_type": "permanent = continuous ATR (Perm Station = Yes); short-term = periodic count (video or tube); derived = AADT computed by TxDOT volume balancing, no counts of its own",
+  "latest_aadt.code": "TCDS AADT source code; null = based on the station's own counts",
+  "k_d": "K% (DHV-30 / AADT) and D% from the most recent year TCDS lists them; nb_k/sb_k are per-direction K%",
+  "hourly": "Hour h is h:00-h+1:00 local time. nb/sb/total are vehicles per hour, from TCDS Hourly Volume By Lane (15-min data summed by TCDS for permanent stations)",
+  "peaks": "Observed AM (5-11) and PM (14-20) peak hour by two-way total, with K = peak / daily and D = peak-direction share"
+ },
+ "findings": [
+  "Six of the model's twelve 2022 counts match a single STARS mainline station exactly (nb 2900, 5400, 6700, 9100, 10300, 23900).",
+  "Five (nb 11500, 13000, 13950, 19000, 21900) equal mainline + frontage-road AADT, not mainline alone. Mainline-only 2022 values there are 81,182 / 74,383 / 155,708 / 138,403 / 120,233.",
+  "The 176,296 'S of Nakoma' count belongs to 15H28104 at nb 15612 (N of Nakoma). The station at nb 14025 (15H28106) is new in 2025: 147,576.",
+  "Permanent stations A188 and A335 have 15-min data through Dec 2025. On Tue-Thu 2025-10-28..30, the two-way peak hours are 7-8 AM (K 0.066-0.072, D 0.54-0.59 SB) and 3-4 PM (K 0.068-0.072). PM D is 0.55-0.56 NB at A335 but about 0.50-0.52 at A188. The model uses K 0.062 AM / 0.07 PM, D 0.56, and a 5:15 PM peak.",
+  "M1247 (S of Loop 1604) peaks later in the PM: 4-6 PM, K 0.077-0.080, D 0.52-0.58 NB."
+ ],
+ "handoff_comparison": [
+  {
+   "handoff_nb_pos_m": 2112,
+   "handoff_aadt_2022": 80000,
+   "stars_stations": null,
+   "station_nb_pos_m": null,
+   "matches": false,
+   "includes_frontage_roads": false,
+   "note": "estimate, not a count"
+  },
+  {
+   "handoff_nb_pos_m": 2900,
+   "handoff_aadt_2022": 129380,
+   "stars_stations": [
+    "15H28101"
+   ],
+   "station_nb_pos_m": 2725,
+   "matches": true,
+   "includes_frontage_roads": false,
+   "note": null
+  },
+  {
+   "handoff_nb_pos_m": 5400,
+   "handoff_aadt_2022": 138119,
+   "stars_stations": [
+    "15H277"
+   ],
+   "station_nb_pos_m": 5376,
+   "matches": true,
+   "includes_frontage_roads": false,
+   "note": null
+  },
+  {
+   "handoff_nb_pos_m": 6700,
+   "handoff_aadt_2022": 139941,
+   "stars_stations": [
+    "15H85"
+   ],
+   "station_nb_pos_m": 6391,
+   "matches": true,
+   "includes_frontage_roads": false,
+   "note": null
+  },
+  {
+   "handoff_nb_pos_m": 9100,
+   "handoff_aadt_2022": 120476,
+   "stars_stations": [
+    "15S69A"
+   ],
+   "station_nb_pos_m": 9501,
+   "matches": true,
+   "includes_frontage_roads": false,
+   "note": null
+  },
+  {
+   "handoff_nb_pos_m": 10300,
+   "handoff_aadt_2022": 121661,
+   "stars_stations": [
+    "15SP188"
+   ],
+   "station_nb_pos_m": 10675,
+   "matches": true,
+   "includes_frontage_roads": false,
+   "note": null
+  },
+  {
+   "handoff_nb_pos_m": 11500,
+   "handoff_aadt_2022": 98867,
+   "stars_stations": [
+    "15H28102",
+    "15H28102SBSR"
+   ],
+   "station_nb_pos_m": 12069,
+   "matches": true,
+   "includes_frontage_roads": true,
+   "note": "mainline 81,182 + SB frontage 17,685"
+  },
+  {
+   "handoff_nb_pos_m": 13000,
+   "handoff_aadt_2022": 85176,
+   "stars_stations": [
+    "15H28103",
+    "15H28103NBSR",
+    "15H28103SBSR"
+   ],
+   "station_nb_pos_m": 13044,
+   "matches": true,
+   "includes_frontage_roads": true,
+   "note": "mainline 74,383 + frontage 7,451 + 3,342"
+  },
+  {
+   "handoff_nb_pos_m": 13950,
+   "handoff_aadt_2022": 176296,
+   "stars_stations": [
+    "15H28104",
+    "15H28104NBSR",
+    "15H28104SBSR"
+   ],
+   "station_nb_pos_m": 15612,
+   "matches": true,
+   "includes_frontage_roads": true,
+   "note": "mainline 155,708 + frontage 16,753 + 3,835; station is at nb 15612, not 13950"
+  },
+  {
+   "handoff_nb_pos_m": 19000,
+   "handoff_aadt_2022": 155645,
+   "stars_stations": [
+    "15H23",
+    "15H23NBSR",
+    "15H23SBSR"
+   ],
+   "station_nb_pos_m": 19606,
+   "matches": true,
+   "includes_frontage_roads": true,
+   "note": "mainline 138,403 + frontage 9,327 + 7,915"
+  },
+  {
+   "handoff_nb_pos_m": 21900,
+   "handoff_aadt_2022": 158128,
+   "stars_stations": [
+    "15H28105",
+    "15H28105NBSR",
+    "15H28105SBSR"
+   ],
+   "station_nb_pos_m": 21856,
+   "matches": true,
+   "includes_frontage_roads": true,
+   "note": "mainline 120,233 + frontage 18,517 + 19,378"
+  },
+  {
+   "handoff_nb_pos_m": 23900,
+   "handoff_aadt_2022": 92059,
+   "stars_stations": [
+    "15SP330"
+   ],
+   "station_nb_pos_m": 24252,
+   "matches": true,
+   "includes_frontage_roads": false,
+   "note": null
+  }
+ ],
+ "frontage_road_aadt": {
+  "15H23NBSR": {
+   "2025": 8863,
+   "2024": 9727,
+   "2023": 9544,
+   "2022": 9327,
+   "2021": 8512
+  },
+  "15H23SBSR": {
+   "2025": 7740,
+   "2024": 8255,
+   "2023": 8099,
+   "2022": 7915,
+   "2021": 7224
+  },
+  "15H28102NBSR": {
+   "2024": 296,
+   "2023": 290
+  },
+  "15H28102SBSR": {
+   "2025": 5718,
+   "2024": 18444,
+   "2023": 18097,
+   "2022": 17685,
+   "2021": 16140
+  },
+  "15H28103NBSR": {
+   "2025": 9724,
+   "2024": 7771,
+   "2023": 7625,
+   "2022": 7451,
+   "2021": 6800
+  },
+  "15H28103SBSR": {
+   "2025": 11142,
+   "2024": 3486,
+   "2023": 3420,
+   "2022": 3342,
+   "2021": 3050
+  },
+  "15H28104NBSR": {
+   "2025": 14328,
+   "2024": 17472,
+   "2023": 17143,
+   "2022": 16753,
+   "2021": 15290
+  },
+  "15H28104SBSR": {
+   "2025": 4173,
+   "2024": 3999,
+   "2023": 3924,
+   "2022": 3835,
+   "2021": 3500
+  },
+  "15H28105NBSR": {
+   "2025": 15596,
+   "2024": 19312,
+   "2023": 18948,
+   "2022": 18517,
+   "2021": 16900
+  },
+  "15H28105SBSR": {
+   "2025": 21153,
+   "2024": 20211,
+   "2023": 19830,
+   "2022": 19378,
+   "2021": 18750
+  },
+  "15H26NBSR": {
+   "2025": 25911,
+   "2024": 13479,
+   "2023": 13225,
+   "2021": 12924,
+   "2020": 12548
+  },
+  "15H26SBSR": {
+   "2025": 26797,
+   "2024": 18913,
+   "2023": 18557,
+   "2021": 18134,
+   "2020": 12582
+  }
+ },
+ "stations": [
+  {
+   "location_id": "15H28101",
+   "description": "N of I-35 (between the I-35 entrances and the Josephine entrance)",
+   "description_source": "derived from coordinates and handoff ramp list; TCDS has no description for this station",
+   "station_type": "derived",
+   "tcds_type": "SPOT",
+   "tcds_category": "ANNUAL ACR",
+   "perm_station": false,
+   "collection_type": "Derived - Volume Balancing",
+   "operation_status": "Active",
+   "active": true,
+   "lanes_tcds": null,
+   "functional_class": "(2)Principal Arterial-Other Freeways and Expressways",
+   "control_section": "0073-08",
+   "lat": 29.443066,
+   "lon": -98.478168,
+   "nb_pos_m": 2725,
+   "sb_pos_m": 22929,
+   "snap_offset_m": 11.7,
+   "miles_from_i35": 0.38,
+   "in_model_domain": true,
+   "latest_aadt": {
+    "year": 2025,
+    "aadt": 139913,
+    "code": "8",
+    "code_meaning": "Modified by Ramp Balancing",
+    "nb": 68247,
+    "sb": 71666
+   },
+   "aadt_history": [
+    {
+     "year": 2025,
+     "aadt": 139913,
+     "code": "8",
+     "nb": 68247,
+     "sb": 71666
+    },
+    {
+     "year": 2024,
+     "aadt": 130696,
+     "code": "8",
+     "nb": 60899,
+     "sb": 69797
+    },
+    {
+     "year": 2023,
+     "aadt": 131062,
+     "code": "2",
+     "nb": 64960,
+     "sb": 66102
+    },
+    {
+     "year": 2022,
+     "aadt": 129380,
+     "code": "8",
+     "nb": 64126,
+     "sb": 65254
+    },
+    {
+     "year": 2021,
+     "aadt": 130102,
+     "code": "8",
+     "nb": 65562,
+     "sb": 64540
+    }
+   ],
+   "volume_count_dates": [],
+   "hourly": [],
+   "notes": [],
+   "k_d": null
+  },
+  {
+   "location_id": "15H277",
+   "description": "S of Hildebrand (between the St. Mary's entrance and the Hildebrand exit)",
+   "description_source": "derived from coordinates and handoff ramp list; TCDS has no description for this station",
+   "station_type": "derived",
+   "tcds_type": "SPOT",
+   "tcds_category": "ANNUAL ACR",
+   "perm_station": false,
+   "collection_type": "Derived - Volume Balancing",
+   "operation_status": "Active",
+   "active": true,
+   "lanes_tcds": 6,
+   "functional_class": "(2)Principal Arterial-Other Freeways and Expressways",
+   "control_section": "0073-08",
+   "lat": 29.462153,
+   "lon": -98.477691,
+   "nb_pos_m": 5376,
+   "sb_pos_m": 20261,
+   "snap_offset_m": 7.3,
+   "miles_from_i35": 2.03,
+   "in_model_domain": true,
+   "latest_aadt": {
+    "year": 2025,
+    "aadt": 148947,
+    "code": "8",
+    "code_meaning": "Modified by Ramp Balancing",
+    "nb": 74341,
+    "sb": 74606
+   },
+   "aadt_history": [
+    {
+     "year": 2025,
+     "aadt": 148947,
+     "code": "8",
+     "nb": 74341,
+     "sb": 74606
+    },
+    {
+     "year": 2024,
+     "aadt": 140273,
+     "code": "8",
+     "nb": 66404,
+     "sb": 73869
+    },
+    {
+     "year": 2023,
+     "aadt": 136738,
+     "code": "2",
+     "nb": 68340,
+     "sb": 68398
+    },
+    {
+     "year": 2022,
+     "aadt": 138119,
+     "code": "8",
+     "nb": 69030,
+     "sb": 69089
+    },
+    {
+     "year": 2021,
+     "aadt": 133592,
+     "code": "8",
+     "nb": 66395,
+     "sb": 67197
+    }
+   ],
+   "volume_count_dates": [],
+   "hourly": [],
+   "notes": [],
+   "k_d": null
+  },
+  {
+   "location_id": "15H85",
+   "description": "N of Hildebrand (just past the Hildebrand entrance)",
+   "description_source": "derived from coordinates and handoff ramp list; TCDS has no description for this station",
+   "station_type": "derived",
+   "tcds_type": "SPOT",
+   "tcds_category": "ANNUAL ACR",
+   "perm_station": false,
+   "collection_type": "Derived - Volume Balancing",
+   "operation_status": "Active",
+   "active": true,
+   "lanes_tcds": 4,
+   "functional_class": "(2)Principal Arterial-Other Freeways and Expressways",
+   "control_section": "0073-08",
+   "lat": 29.469337,
+   "lon": -98.47518,
+   "nb_pos_m": 6391,
+   "sb_pos_m": 19275,
+   "snap_offset_m": 16.8,
+   "miles_from_i35": 2.66,
+   "in_model_domain": true,
+   "latest_aadt": {
+    "year": 2025,
+    "aadt": 149804,
+    "code": "8",
+    "code_meaning": "Modified by Ramp Balancing",
+    "nb": 74377,
+    "sb": 75427
+   },
+   "aadt_history": [
+    {
+     "year": 2025,
+     "aadt": 149804,
+     "code": "8",
+     "nb": 74377,
+     "sb": 75427
+    },
+    {
+     "year": 2024,
+     "aadt": 141989,
+     "code": "8",
+     "nb": 67721,
+     "sb": 74268
+    },
+    {
+     "year": 2023,
+     "aadt": 138542,
+     "code": "2",
+     "nb": 69055,
+     "sb": 69487
+    },
+    {
+     "year": 2022,
+     "aadt": 139941,
+     "code": "8",
+     "nb": 69752,
+     "sb": 70189
+    },
+    {
+     "year": 2021,
+     "aadt": 136247,
+     "code": "8",
+     "nb": 68196,
+     "sb": 68051
+    }
+   ],
+   "volume_count_dates": [],
+   "hourly": [],
+   "notes": [],
+   "k_d": null
+  },
+  {
+   "location_id": "A188",
+   "description": "N of Basse (between the West Basse exit and the Jones-Maltsberger exit)",
+   "description_source": "derived from coordinates and handoff ramp list; TCDS has no description for this station",
+   "station_type": "permanent",
+   "tcds_type": "SPOT",
+   "tcds_category": "PERM",
+   "perm_station": true,
+   "collection_type": "Induction Loop Volume",
+   "operation_status": "Active",
+   "active": true,
+   "lanes_tcds": 8,
+   "functional_class": "(2)Principal Arterial-Other Freeways and Expressways",
+   "control_section": "0073-08",
+   "lat": 29.493495,
+   "lon": -98.483911,
+   "nb_pos_m": 9269,
+   "sb_pos_m": 16388,
+   "snap_offset_m": 9.9,
+   "miles_from_i35": 4.45,
+   "in_model_domain": true,
+   "latest_aadt": {
+    "year": 2025,
+    "aadt": 132644,
+    "code": null,
+    "code_meaning": "count-based",
+    "nb": 66402,
+    "sb": 66240
+   },
+   "aadt_history": [
+    {
+     "year": 2025,
+     "aadt": 132644,
+     "code": null,
+     "nb": 66402,
+     "sb": 66240
+    },
+    {
+     "year": 2024,
+     "aadt": 122706,
+     "code": null,
+     "nb": 57968,
+     "sb": 64737
+    },
+    {
+     "year": 2023,
+     "aadt": 118764,
+     "code": null,
+     "nb": 55835,
+     "sb": 62928
+    },
+    {
+     "year": 2022,
+     "aadt": 120478,
+     "code": null,
+     "nb": 59917,
+     "sb": 60559
+    },
+    {
+     "year": 2021,
+     "aadt": 119367,
+     "code": null,
+     "nb": 59895,
+     "sb": 59471
+    }
+   ],
+   "volume_count_dates": [
+    {
+     "date": "Wed 12/31/2025",
+     "interval_min": 15,
+     "total": 119275
+    },
+    {
+     "date": "Tue 12/30/2025",
+     "interval_min": 15,
+     "total": 130864
+    },
+    {
+     "date": "Mon 12/29/2025",
+     "interval_min": 15,
+     "total": 124584
+    },
+    {
+     "date": "Sun 12/28/2025",
+     "interval_min": 15,
+     "total": 95581
+    },
+    {
+     "date": "Sat 12/27/2025",
+     "interval_min": 15,
+     "total": 109497
+    },
+    {
+     "date": "Fri 12/26/2025",
+     "interval_min": 15,
+     "total": 109134
+    },
+    {
+     "date": "Thu 12/25/2025",
+     "interval_min": 15,
+     "total": 62096
+    },
+    {
+     "date": "Wed 12/24/2025",
+     "interval_min": 15,
+     "total": 108801
+    },
+    {
+     "date": "Tue 12/23/2025",
+     "interval_min": 15,
+     "total": 139053
+    },
+    {
+     "date": "Mon 12/22/2025",
+     "interval_min": 15,
+     "total": 138543
+    }
+   ],
+   "hourly": [
+    {
+     "date": "2025-10-28",
+     "weekday": "Tue",
+     "interval": "hourly",
+     "source": "TCDS Hourly Volume By Lane",
+     "raw_file": "data/raw/hourly_by_lane/A188_2025-10-28.csv",
+     "lanes_per_direction": 4,
+     "nb": [
+      806,
+      1339,
+      886,
+      458,
+      1259,
+      1741,
+      4251,
+      4965,
+      5050,
+      3781,
+      3609,
+      3808,
+      3339,
+      4259,
+      4535,
+      5170,
+      5580,
+      5146,
+      3849,
+      3844,
+      3470,
+      2266,
+      1790,
+      978
+     ],
+     "sb": [
+      1122,
+      543,
+      926,
+      276,
+      703,
+      3102,
+      4389,
+      5807,
+      3840,
+      4770,
+      4243,
+      4023,
+      4022,
+      4294,
+      4481,
+      5222,
+      4772,
+      4244,
+      3790,
+      2838,
+      2286,
+      1647,
+      1192,
+      709
+     ],
+     "total": [
+      1928,
+      1882,
+      1812,
+      734,
+      1962,
+      4843,
+      8640,
+      10772,
+      8890,
+      8551,
+      7852,
+      7831,
+      7361,
+      8553,
+      9016,
+      10392,
+      10352,
+      9390,
+      7639,
+      6682,
+      5756,
+      3913,
+      2982,
+      1687
+     ],
+     "daily": {
+      "nb": 76179,
+      "sb": 73241,
+      "total": 149420
+     },
+     "peaks": {
+      "am": {
+       "hour": 7,
+       "total": 10772,
+       "k": 0.0721,
+       "nb": 4965,
+       "sb": 5807,
+       "d_peak_dir": 0.539,
+       "peak_dir": "SB"
+      },
+      "pm": {
+       "hour": 15,
+       "total": 10392,
+       "k": 0.0695,
+       "nb": 5170,
+       "sb": 5222,
+       "d_peak_dir": 0.503,
+       "peak_dir": "SB"
+      }
+     }
+    },
+    {
+     "date": "2025-10-29",
+     "weekday": "Wed",
+     "interval": "hourly",
+     "source": "TCDS Hourly Volume By Lane",
+     "raw_file": "data/raw/hourly_by_lane/A188_2025-10-29.csv",
+     "lanes_per_direction": 4,
+     "nb": [
+      579,
+      335,
+      353,
+      480,
+      762,
+      1775,
+      3514,
+      4765,
+      5094,
+      3859,
+      3766,
+      4102,
+      4517,
+      4819,
+      5167,
+      5500,
+      5562,
+      5216,
+      3978,
+      4295,
+      3357,
+      2590,
+      1893,
+      1301
+     ],
+     "sb": [
+      474,
+      350,
+      217,
+      345,
+      780,
+      2111,
+      3950,
+      6089,
+      5700,
+      4840,
+      4439,
+      4339,
+      4425,
+      4645,
+      4821,
+      5123,
+      4478,
+      3960,
+      4343,
+      3815,
+      2324,
+      1889,
+      1555,
+      904
+     ],
+     "total": [
+      1053,
+      685,
+      570,
+      825,
+      1542,
+      3886,
+      7464,
+      10854,
+      10794,
+      8699,
+      8205,
+      8441,
+      8942,
+      9464,
+      9988,
+      10623,
+      10040,
+      9176,
+      8321,
+      8110,
+      5681,
+      4479,
+      3448,
+      2205
+     ],
+     "daily": {
+      "nb": 77579,
+      "sb": 75916,
+      "total": 153495
+     },
+     "peaks": {
+      "am": {
+       "hour": 7,
+       "total": 10854,
+       "k": 0.0707,
+       "nb": 4765,
+       "sb": 6089,
+       "d_peak_dir": 0.561,
+       "peak_dir": "SB"
+      },
+      "pm": {
+       "hour": 15,
+       "total": 10623,
+       "k": 0.0692,
+       "nb": 5500,
+       "sb": 5123,
+       "d_peak_dir": 0.518,
+       "peak_dir": "NB"
+      }
+     }
+    },
+    {
+     "date": "2025-10-30",
+     "weekday": "Thu",
+     "interval": "hourly",
+     "source": "TCDS Hourly Volume By Lane",
+     "raw_file": "data/raw/hourly_by_lane/A188_2025-10-30.csv",
+     "lanes_per_direction": 4,
+     "nb": [
+      1112,
+      540,
+      565,
+      511,
+      839,
+      1707,
+      3498,
+      4808,
+      4756,
+      3916,
+      3872,
+      4804,
+      4489,
+      4881,
+      5008,
+      5497,
+      5406,
+      5321,
+      3885,
+      3691,
+      3172,
+      3094,
+      4089,
+      1938
+     ],
+     "sb": [
+      481,
+      667,
+      477,
+      660,
+      1265,
+      2416,
+      4200,
+      6347,
+      5795,
+      4813,
+      4208,
+      4668,
+      4061,
+      4463,
+      4764,
+      5167,
+      4319,
+      3695,
+      3765,
+      3140,
+      2510,
+      2130,
+      1635,
+      1052
+     ],
+     "total": [
+      1593,
+      1207,
+      1042,
+      1171,
+      2104,
+      4123,
+      7698,
+      11155,
+      10551,
+      8729,
+      8080,
+      9472,
+      8550,
+      9344,
+      9772,
+      10664,
+      9725,
+      9016,
+      7650,
+      6831,
+      5682,
+      5224,
+      5724,
+      2990
+     ],
+     "daily": {
+      "nb": 81399,
+      "sb": 76698,
+      "total": 158097
+     },
+     "peaks": {
+      "am": {
+       "hour": 7,
+       "total": 11155,
+       "k": 0.0706,
+       "nb": 4808,
+       "sb": 6347,
+       "d_peak_dir": 0.569,
+       "peak_dir": "SB"
+      },
+      "pm": {
+       "hour": 15,
+       "total": 10664,
+       "k": 0.0675,
+       "nb": 5497,
+       "sb": 5167,
+       "d_peak_dir": 0.515,
+       "peak_dir": "NB"
+      }
+     }
+    }
+   ],
+   "notes": [
+    "Overnight lane-level values look anomalous on some days (e.g. 2025-10-28 1-2 AM NB lane 1 = 1,023 veh). Directional totals include them."
+   ],
+   "k_d": {
+    "year": 2025,
+    "k": 8,
+    "d": 57,
+    "dhv30": 11142,
+    "nb_k": 9,
+    "sb_k": 9
+   }
+  },
+  {
+   "location_id": "15S69A",
+   "description": "N of Basse (just S of the Jones-Maltsberger exit)",
+   "description_source": "derived from coordinates and handoff ramp list; TCDS has no description for this station",
+   "station_type": "derived",
+   "tcds_type": "SPOT",
+   "tcds_category": "ANNUAL ACR",
+   "perm_station": false,
+   "collection_type": "Derived - Volume Balancing",
+   "operation_status": "Active",
+   "active": true,
+   "lanes_tcds": 4,
+   "functional_class": "(2)Principal Arterial-Other Freeways and Expressways",
+   "control_section": "0073-08",
+   "lat": 29.495568,
+   "lon": -98.484188,
+   "nb_pos_m": 9501,
+   "sb_pos_m": 16154,
+   "snap_offset_m": 15.4,
+   "miles_from_i35": 4.59,
+   "in_model_domain": true,
+   "latest_aadt": {
+    "year": 2025,
+    "aadt": 132642,
+    "code": "8",
+    "code_meaning": "Modified by Ramp Balancing",
+    "nb": 66402,
+    "sb": 66240
+   },
+   "aadt_history": [
+    {
+     "year": 2025,
+     "aadt": 132642,
+     "code": "8",
+     "nb": 66402,
+     "sb": 66240
+    },
+    {
+     "year": 2024,
+     "aadt": 122705,
+     "code": "8",
+     "nb": 57968,
+     "sb": 64737
+    },
+    {
+     "year": 2023,
+     "aadt": 118763,
+     "code": "8",
+     "nb": 55835,
+     "sb": 62928
+    },
+    {
+     "year": 2022,
+     "aadt": 120476,
+     "code": "8",
+     "nb": 59917,
+     "sb": 60559
+    },
+    {
+     "year": 2021,
+     "aadt": 119366,
+     "code": "8",
+     "nb": 59895,
+     "sb": 59471
+    }
+   ],
+   "volume_count_dates": [
+    {
+     "date": "Mon 9/24/2018",
+     "interval_min": null,
+     "total": 143933
+    }
+   ],
+   "hourly": [],
+   "notes": [
+    "Only volume count is Mon 2018-09-24 (daily total only, no interval data); no Tue-Thu export."
+   ],
+   "k_d": null
+  },
+  {
+   "location_id": "15SP188",
+   "description": "S of Sunset / S of Loop 410 (after the Basse/J-M entrance, before the I-410 exit)",
+   "description_source": "derived from coordinates and handoff ramp list; TCDS has no description for this station",
+   "station_type": "derived",
+   "tcds_type": "SPOT",
+   "tcds_category": "ANNUAL ACR",
+   "perm_station": false,
+   "collection_type": "Derived - Volume Balancing",
+   "operation_status": "Active",
+   "active": true,
+   "lanes_tcds": 3,
+   "functional_class": "(2)Principal Arterial-Other Freeways and Expressways",
+   "control_section": "0073-08",
+   "lat": 29.505155,
+   "lon": -98.47926,
+   "nb_pos_m": 10675,
+   "sb_pos_m": 14970,
+   "snap_offset_m": 16.4,
+   "miles_from_i35": 5.32,
+   "in_model_domain": true,
+   "latest_aadt": {
+    "year": 2025,
+    "aadt": 132647,
+    "code": "8",
+    "code_meaning": "Modified by Ramp Balancing",
+    "nb": 71359,
+    "sb": 61288
+   },
+   "aadt_history": [
+    {
+     "year": 2025,
+     "aadt": 132647,
+     "code": "8",
+     "nb": 71359,
+     "sb": 61288
+    },
+    {
+     "year": 2024,
+     "aadt": 123052,
+     "code": "8",
+     "nb": 62792,
+     "sb": 60260
+    },
+    {
+     "year": 2023,
+     "aadt": 120955,
+     "code": "8",
+     "nb": 62593,
+     "sb": 58362
+    },
+    {
+     "year": 2022,
+     "aadt": 121661,
+     "code": "8",
+     "nb": 66900,
+     "sb": 54761
+    },
+    {
+     "year": 2021,
+     "aadt": 119065,
+     "code": "8",
+     "nb": 64628,
+     "sb": 54437
+    }
+   ],
+   "volume_count_dates": [],
+   "hourly": [],
+   "notes": [],
+   "k_d": null
+  },
+  {
+   "location_id": "M2993",
+   "description": "S of Sunset / S of Loop 410 (after the Basse/J-M entrance, before the I-410 exit)",
+   "description_source": "derived from coordinates and handoff ramp list; TCDS has no description for this station",
+   "station_type": "short-term",
+   "tcds_type": "SPOT",
+   "tcds_category": "MVC",
+   "perm_station": false,
+   "collection_type": "Mounted Camera Classification",
+   "operation_status": "Active",
+   "active": true,
+   "lanes_tcds": null,
+   "functional_class": "(2)Principal Arterial-Other Freeways and Expressways",
+   "control_section": null,
+   "lat": 29.505989,
+   "lon": -98.478867,
+   "nb_pos_m": 10775,
+   "sb_pos_m": 14870,
+   "snap_offset_m": 11.1,
+   "miles_from_i35": 5.38,
+   "in_model_domain": true,
+   "latest_aadt": null,
+   "aadt_history": [],
+   "volume_count_dates": [],
+   "hourly": [],
+   "notes": [],
+   "k_d": null
+  },
+  {
+   "location_id": "S188",
+   "description": "S of Loop 410 (just before the I-410 exit)",
+   "description_source": "derived from coordinates and handoff ramp list; TCDS has no description for this station",
+   "station_type": "permanent",
+   "tcds_type": "SPOT",
+   "tcds_category": "PERM",
+   "perm_station": true,
+   "collection_type": "Induction Loop Volume",
+   "operation_status": "Retired",
+   "active": false,
+   "lanes_tcds": 7,
+   "functional_class": "(2)Principal Arterial-Other Freeways and Expressways",
+   "control_section": "0073-08",
+   "lat": 29.507473,
+   "lon": -98.478039,
+   "nb_pos_m": 10958,
+   "sb_pos_m": 14687,
+   "snap_offset_m": 11.2,
+   "miles_from_i35": 5.5,
+   "in_model_domain": true,
+   "latest_aadt": null,
+   "aadt_history": [],
+   "volume_count_dates": [],
+   "hourly": [],
+   "notes": [],
+   "k_d": null
+  },
+  {
+   "location_id": "15H28102",
+   "description": "Loop 410 interchange, between the Airport Blvd and Airport exits (mainline between connectors)",
+   "description_source": "derived from coordinates and handoff ramp list; TCDS has no description for this station",
+   "station_type": "derived",
+   "tcds_type": "SPOT",
+   "tcds_category": "INACTIVE",
+   "perm_station": false,
+   "collection_type": "Derived - Volume Balancing",
+   "operation_status": "Retired",
+   "active": false,
+   "lanes_tcds": null,
+   "functional_class": "(2)Principal Arterial-Other Freeways and Expressways",
+   "control_section": "0073-08",
+   "lat": 29.516693,
+   "lon": -98.478117,
+   "nb_pos_m": 12069,
+   "sb_pos_m": 13590,
+   "snap_offset_m": 12.7,
+   "miles_from_i35": 6.19,
+   "in_model_domain": true,
+   "latest_aadt": {
+    "year": 2025,
+    "aadt": 84390,
+    "code": "8",
+    "code_meaning": "Modified by Ramp Balancing",
+    "nb": 43862,
+    "sb": 40528
+   },
+   "aadt_history": [
+    {
+     "year": 2025,
+     "aadt": 84390,
+     "code": "8",
+     "nb": 43862,
+     "sb": 40528
+    },
+    {
+     "year": 2024,
+     "aadt": 82261,
+     "code": "8",
+     "nb": 39075,
+     "sb": 43186
+    },
+    {
+     "year": 2023,
+     "aadt": 78413,
+     "code": "8",
+     "nb": 38731,
+     "sb": 39682
+    },
+    {
+     "year": 2022,
+     "aadt": 81182,
+     "code": "8",
+     "nb": 41558,
+     "sb": 39624
+    },
+    {
+     "year": 2021,
+     "aadt": 67742,
+     "code": "8",
+     "nb": 42897,
+     "sb": 24845
+    }
+   ],
+   "volume_count_dates": [],
+   "hourly": [],
+   "notes": [
+    "Mainline only. Frontage roads at this point: SB 17,685 (2022). The model's 98,867 at nb 11500 is mainline + frontage."
+   ],
+   "k_d": null
+  },
+  {
+   "location_id": "15H84",
+   "description": "Loop 410 interchange, between the Airport and Isom exits",
+   "description_source": "derived from coordinates and handoff ramp list; TCDS has no description for this station",
+   "station_type": "derived",
+   "tcds_type": "SPOT",
+   "tcds_category": "INACTIVE",
+   "perm_station": false,
+   "collection_type": "Derived - Volume Balancing",
+   "operation_status": "Retired",
+   "active": false,
+   "lanes_tcds": 6,
+   "functional_class": "(2)Principal Arterial-Other Freeways and Expressways",
+   "control_section": "0073-08",
+   "lat": 29.518651,
+   "lon": -98.47906,
+   "nb_pos_m": 12305,
+   "sb_pos_m": 13354,
+   "snap_offset_m": 10.1,
+   "miles_from_i35": 6.33,
+   "in_model_domain": true,
+   "latest_aadt": {
+    "year": 2020,
+    "aadt": 77488,
+    "code": "2",
+    "code_meaning": "Estimated by Human",
+    "nb": null,
+    "sb": null
+   },
+   "aadt_history": [
+    {
+     "year": 2020,
+     "aadt": 77488,
+     "code": "2",
+     "nb": null,
+     "sb": null
+    },
+    {
+     "year": 2019,
+     "aadt": 88054,
+     "code": "3",
+     "nb": null,
+     "sb": null
+    },
+    {
+     "year": 2018,
+     "aadt": 87182,
+     "code": "3",
+     "nb": null,
+     "sb": null
+    },
+    {
+     "year": 2017,
+     "aadt": 88438,
+     "code": "8",
+     "nb": 40587,
+     "sb": 47851
+    },
+    {
+     "year": 2016,
+     "aadt": 86214,
+     "code": "7",
+     "nb": 40545,
+     "sb": 45669
+    }
+   ],
+   "volume_count_dates": [],
+   "hourly": [],
+   "notes": [],
+   "k_d": {
+    "year": 2018,
+    "k": 10,
+    "d": 53,
+    "dhv30": 8718,
+    "nb_k": null,
+    "sb_k": null
+   }
+  },
+  {
+   "location_id": "15H83",
+   "description": "Loop 410 interchange, just past the Isom exit",
+   "description_source": "derived from coordinates and handoff ramp list; TCDS has no description for this station",
+   "station_type": "derived",
+   "tcds_type": "SPOT",
+   "tcds_category": "INACTIVE",
+   "perm_station": false,
+   "collection_type": "Derived - Volume Balancing",
+   "operation_status": "Retired",
+   "active": false,
+   "lanes_tcds": 3,
+   "functional_class": "(2)Principal Arterial-Other Freeways and Expressways",
+   "control_section": "0073-08",
+   "lat": 29.521203,
+   "lon": -98.480313,
+   "nb_pos_m": 12614,
+   "sb_pos_m": 13045,
+   "snap_offset_m": 10.6,
+   "miles_from_i35": 6.53,
+   "in_model_domain": true,
+   "latest_aadt": {
+    "year": 2020,
+    "aadt": 80047,
+    "code": "2",
+    "code_meaning": "Estimated by Human",
+    "nb": null,
+    "sb": null
+   },
+   "aadt_history": [
+    {
+     "year": 2020,
+     "aadt": 80047,
+     "code": "2",
+     "nb": null,
+     "sb": null
+    },
+    {
+     "year": 2019,
+     "aadt": 90963,
+     "code": "3",
+     "nb": null,
+     "sb": null
+    },
+    {
+     "year": 2018,
+     "aadt": 88314,
+     "code": "3",
+     "nb": null,
+     "sb": null
+    },
+    {
+     "year": 2017,
+     "aadt": 88438,
+     "code": "8",
+     "nb": 40587,
+     "sb": 47851
+    },
+    {
+     "year": 2016,
+     "aadt": 86214,
+     "code": "7",
+     "nb": 40545,
+     "sb": 45669
+    }
+   ],
+   "volume_count_dates": [],
+   "hourly": [],
+   "notes": [],
+   "k_d": {
+    "year": 2018,
+    "k": 10,
+    "d": 53,
+    "dhv30": 8831,
+    "nb_k": null,
+    "sb_k": null
+   }
+  },
+  {
+   "location_id": "15H28103",
+   "description": "N of Loop 410, before the I-410 entrances (mainline between connectors)",
+   "description_source": "derived from coordinates and handoff ramp list; TCDS has no description for this station",
+   "station_type": "derived",
+   "tcds_type": "SPOT",
+   "tcds_category": "INACTIVE",
+   "perm_station": false,
+   "collection_type": "Derived - Volume Balancing",
+   "operation_status": "Retired",
+   "active": false,
+   "lanes_tcds": null,
+   "functional_class": "(2)Principal Arterial-Other Freeways and Expressways",
+   "control_section": "0073-08",
+   "lat": 29.524757,
+   "lon": -98.482074,
+   "nb_pos_m": 13044,
+   "sb_pos_m": 12615,
+   "snap_offset_m": 10.8,
+   "miles_from_i35": 6.79,
+   "in_model_domain": true,
+   "latest_aadt": {
+    "year": 2025,
+    "aadt": 77301,
+    "code": "8",
+    "code_meaning": "Modified by Ramp Balancing",
+    "nb": 38601,
+    "sb": 38700
+   },
+   "aadt_history": [
+    {
+     "year": 2025,
+     "aadt": 77301,
+     "code": "8",
+     "nb": 38601,
+     "sb": 38700
+    },
+    {
+     "year": 2024,
+     "aadt": 75869,
+     "code": "8",
+     "nb": 34259,
+     "sb": 41610
+    },
+    {
+     "year": 2023,
+     "aadt": 72931,
+     "code": "8",
+     "nb": 34096,
+     "sb": 38835
+    },
+    {
+     "year": 2022,
+     "aadt": 74383,
+     "code": "8",
+     "nb": 36076,
+     "sb": 38307
+    },
+    {
+     "year": 2021,
+     "aadt": 42740,
+     "code": "8",
+     "nb": 18528,
+     "sb": 24212
+    }
+   ],
+   "volume_count_dates": [],
+   "hourly": [],
+   "notes": [
+    "Mainline only. Frontage roads at this point: NB 7,451 + SB 3,342 (2022). The model's 85,176 at nb 13000 is mainline + frontage."
+   ],
+   "k_d": null
+  },
+  {
+   "location_id": "15H28106",
+   "description": "S of Nakoma (after both I-410 entrances, before the Nakoma exit)",
+   "description_source": "derived from coordinates and handoff ramp list; TCDS has no description for this station",
+   "station_type": "derived",
+   "tcds_type": "SPOT",
+   "tcds_category": "ANNUAL ACR",
+   "perm_station": false,
+   "collection_type": "Derived - Volume Balancing",
+   "operation_status": "Active",
+   "active": true,
+   "lanes_tcds": null,
+   "functional_class": "(2)Principal Arterial-Other Freeways and Expressways",
+   "control_section": "0073-08",
+   "lat": 29.532467,
+   "lon": -98.486764,
+   "nb_pos_m": 14025,
+   "sb_pos_m": 11642,
+   "snap_offset_m": 10.0,
+   "miles_from_i35": 7.4,
+   "in_model_domain": true,
+   "latest_aadt": {
+    "year": 2025,
+    "aadt": 147576,
+    "code": "8",
+    "code_meaning": "Modified by Ramp Balancing",
+    "nb": 74880,
+    "sb": 72696
+   },
+   "aadt_history": [
+    {
+     "year": 2025,
+     "aadt": 147576,
+     "code": "8",
+     "nb": 74880,
+     "sb": 72696
+    }
+   ],
+   "volume_count_dates": [],
+   "hourly": [],
+   "notes": [],
+   "k_d": null
+  },
+  {
+   "location_id": "15H82",
+   "description": "Between the Isom/Nakoma entrance and the Nakoma entrance",
+   "description_source": "derived from coordinates and handoff ramp list; TCDS has no description for this station",
+   "station_type": "derived",
+   "tcds_type": "SPOT",
+   "tcds_category": "INACTIVE",
+   "perm_station": false,
+   "collection_type": "Derived - Volume Balancing",
+   "operation_status": "Retired",
+   "active": false,
+   "lanes_tcds": 4,
+   "functional_class": "(2)Principal Arterial-Other Freeways and Expressways",
+   "control_section": "0253-04",
+   "lat": 29.535831,
+   "lon": -98.491042,
+   "nb_pos_m": 14584,
+   "sb_pos_m": 11084,
+   "snap_offset_m": 15.4,
+   "miles_from_i35": 7.75,
+   "in_model_domain": true,
+   "latest_aadt": {
+    "year": 2020,
+    "aadt": 128855,
+    "code": "2",
+    "code_meaning": "Estimated by Human",
+    "nb": null,
+    "sb": null
+   },
+   "aadt_history": [
+    {
+     "year": 2020,
+     "aadt": 128855,
+     "code": "2",
+     "nb": null,
+     "sb": null
+    },
+    {
+     "year": 2019,
+     "aadt": 146426,
+     "code": "3",
+     "nb": null,
+     "sb": null
+    },
+    {
+     "year": 2018,
+     "aadt": 142161,
+     "code": "3",
+     "nb": null,
+     "sb": null
+    },
+    {
+     "year": 2017,
+     "aadt": 142360,
+     "code": "8",
+     "nb": 68461,
+     "sb": 73899
+    },
+    {
+     "year": 2016,
+     "aadt": 141786,
+     "code": "7",
+     "nb": 69117,
+     "sb": 72669
+    }
+   ],
+   "volume_count_dates": [],
+   "hourly": [],
+   "notes": [],
+   "k_d": {
+    "year": 2018,
+    "k": 10,
+    "d": 53,
+    "dhv30": 14216,
+    "nb_k": null,
+    "sb_k": null
+   }
+  },
+  {
+   "location_id": "15H28104",
+   "description": "N of Nakoma / S of Wurzbach (between the Nakoma entrance and the Wurzbach exit)",
+   "description_source": "derived from coordinates and handoff ramp list; TCDS has no description for this station",
+   "station_type": "derived",
+   "tcds_type": "SPOT",
+   "tcds_category": "ANNUAL ACR",
+   "perm_station": false,
+   "collection_type": "Derived - Volume Balancing",
+   "operation_status": "Active",
+   "active": true,
+   "lanes_tcds": null,
+   "functional_class": "(2)Principal Arterial-Other Freeways and Expressways",
+   "control_section": "0253-04",
+   "lat": 29.544306,
+   "lon": -98.490485,
+   "nb_pos_m": 15612,
+   "sb_pos_m": 10034,
+   "snap_offset_m": 10.3,
+   "miles_from_i35": 8.39,
+   "in_model_domain": true,
+   "latest_aadt": {
+    "year": 2025,
+    "aadt": 170934,
+    "code": "8",
+    "code_meaning": "Modified by Ramp Balancing",
+    "nb": 80042,
+    "sb": 90892
+   },
+   "aadt_history": [
+    {
+     "year": 2025,
+     "aadt": 170934,
+     "code": "8",
+     "nb": 80042,
+     "sb": 90892
+    },
+    {
+     "year": 2024,
+     "aadt": 178197,
+     "code": "8",
+     "nb": 79836,
+     "sb": 98361
+    },
+    {
+     "year": 2023,
+     "aadt": 170286,
+     "code": "8",
+     "nb": 77890,
+     "sb": 92396
+    },
+    {
+     "year": 2022,
+     "aadt": 155708,
+     "code": "8",
+     "nb": 65095,
+     "sb": 90613
+    },
+    {
+     "year": 2021,
+     "aadt": 97554,
+     "code": "8",
+     "nb": 36977,
+     "sb": 60577
+    }
+   ],
+   "volume_count_dates": [],
+   "hourly": [],
+   "notes": [
+    "Mainline only. Frontage roads at this point: NB 16,753 + SB 3,835 (2022). The model's 176,296 'S of Nakoma' at nb 13950 is this station + frontage, but the station is at nb 15612 (N of Nakoma)."
+   ],
+   "k_d": null
+  },
+  {
+   "location_id": "15H81",
+   "description": "Between the Wurzbach exit and the Bitters exit",
+   "description_source": "derived from coordinates and handoff ramp list; TCDS has no description for this station",
+   "station_type": "derived",
+   "tcds_type": "SPOT",
+   "tcds_category": "INACTIVE",
+   "perm_station": false,
+   "collection_type": "Derived - Volume Balancing",
+   "operation_status": "Retired",
+   "active": false,
+   "lanes_tcds": 3,
+   "functional_class": "(2)Principal Arterial-Other Freeways and Expressways",
+   "control_section": "0253-04",
+   "lat": 29.548437,
+   "lon": -98.488652,
+   "nb_pos_m": 16105,
+   "sb_pos_m": 9541,
+   "snap_offset_m": 10.0,
+   "miles_from_i35": 8.69,
+   "in_model_domain": true,
+   "latest_aadt": {
+    "year": 2020,
+    "aadt": 144865,
+    "code": "2",
+    "code_meaning": "Estimated by Human",
+    "nb": null,
+    "sb": null
+   },
+   "aadt_history": [
+    {
+     "year": 2020,
+     "aadt": 144865,
+     "code": "2",
+     "nb": null,
+     "sb": null
+    },
+    {
+     "year": 2019,
+     "aadt": 164619,
+     "code": "3",
+     "nb": null,
+     "sb": null
+    },
+    {
+     "year": 2018,
+     "aadt": 159824,
+     "code": "3",
+     "nb": null,
+     "sb": null
+    },
+    {
+     "year": 2017,
+     "aadt": 160048,
+     "code": "8",
+     "nb": 79997,
+     "sb": 80051
+    },
+    {
+     "year": 2016,
+     "aadt": 160682,
+     "code": "7",
+     "nb": 80793,
+     "sb": 79889
+    }
+   ],
+   "volume_count_dates": [],
+   "hourly": [],
+   "notes": [],
+   "k_d": {
+    "year": 2018,
+    "k": 10,
+    "d": 53,
+    "dhv30": 15982,
+    "nb_k": null,
+    "sb_k": null
+   }
+  },
+  {
+   "location_id": "S335",
+   "description": "S of Oak Shadows (between the Wurzbach entrance and the Oak Shadows exit)",
+   "description_source": "derived from coordinates and handoff ramp list; TCDS has no description for this station",
+   "station_type": "permanent",
+   "tcds_type": "SPOT",
+   "tcds_category": "PERM",
+   "perm_station": true,
+   "collection_type": "Induction Loop Volume",
+   "operation_status": "Retired",
+   "active": false,
+   "lanes_tcds": 7,
+   "functional_class": "(2)Principal Arterial-Other Freeways and Expressways",
+   "control_section": "0253-04",
+   "lat": 29.565479,
+   "lon": -98.482025,
+   "nb_pos_m": 18107,
+   "sb_pos_m": 7540,
+   "snap_offset_m": 8.4,
+   "miles_from_i35": 9.94,
+   "in_model_domain": true,
+   "latest_aadt": {
+    "year": 2014,
+    "aadt": 114740,
+    "code": "3",
+    "code_meaning": "Grown using Growth Factors",
+    "nb": 56665,
+    "sb": 58074
+   },
+   "aadt_history": [
+    {
+     "year": 2014,
+     "aadt": 114740,
+     "code": "3",
+     "nb": 56665,
+     "sb": 58074
+    },
+    {
+     "year": 2013,
+     "aadt": 109589,
+     "code": "3",
+     "nb": 54121,
+     "sb": 55467
+    },
+    {
+     "year": 2012,
+     "aadt": 109044,
+     "code": null,
+     "nb": 53852,
+     "sb": 55191
+    }
+   ],
+   "volume_count_dates": [
+    {
+     "date": "Sun 11/17/2013",
+     "interval_min": null,
+     "total": null
+    },
+    {
+     "date": "Sat 11/16/2013",
+     "interval_min": null,
+     "total": null
+    },
+    {
+     "date": "Fri 11/15/2013",
+     "interval_min": null,
+     "total": null
+    },
+    {
+     "date": "Wed 11/13/2013",
+     "interval_min": null,
+     "total": null
+    },
+    {
+     "date": "Tue 11/12/2013",
+     "interval_min": null,
+     "total": null
+    },
+    {
+     "date": "Mon 11/11/2013",
+     "interval_min": null,
+     "total": null
+    },
+    {
+     "date": "Sun 11/10/2013",
+     "interval_min": null,
+     "total": null
+    },
+    {
+     "date": "Sat 11/9/2013",
+     "interval_min": null,
+     "total": null
+    },
+    {
+     "date": "Fri 11/8/2013",
+     "interval_min": null,
+     "total": null
+    },
+    {
+     "date": "Thu 11/7/2013",
+     "interval_min": null,
+     "total": null
+    }
+   ],
+   "hourly": [
+    {
+     "date": "2013-11-07",
+     "weekday": "Thu",
+     "interval": "hourly",
+     "source": "TCDS Hourly Volume By Lane",
+     "raw_file": "data/raw/hourly_by_lane/S335_2013-11-07.csv",
+     "lanes_per_direction": 4,
+     "nb": null,
+     "sb": [
+      293,
+      187,
+      163,
+      193,
+      564,
+      1810,
+      6260,
+      6849,
+      5970,
+      4667,
+      4146,
+      3943,
+      3984,
+      3993,
+      4075,
+      4032,
+      4289,
+      5144,
+      3745,
+      2061,
+      1547,
+      1575,
+      1178,
+      713
+     ],
+     "total": null
+    },
+    {
+     "date": "2013-11-12",
+     "weekday": "Tue",
+     "interval": "hourly",
+     "source": "TCDS Hourly Volume By Lane",
+     "raw_file": "data/raw/hourly_by_lane/S335_2013-11-12.csv",
+     "lanes_per_direction": 4,
+     "nb": null,
+     "sb": [
+      278,
+      208,
+      144,
+      183,
+      556,
+      1764,
+      6234,
+      7071,
+      6167,
+      4559,
+      4106,
+      3943,
+      3708,
+      3843,
+      3762,
+      3985,
+      4208,
+      5134,
+      3522,
+      2000,
+      1472,
+      1314,
+      910,
+      605
+     ],
+     "total": null
+    },
+    {
+     "date": "2013-11-13",
+     "weekday": "Wed",
+     "interval": "hourly",
+     "source": "TCDS Hourly Volume By Lane",
+     "raw_file": "data/raw/hourly_by_lane/S335_2013-11-13.csv",
+     "lanes_per_direction": 4,
+     "nb": null,
+     "sb": [
+      322,
+      201,
+      147,
+      195,
+      529,
+      1713,
+      6177,
+      6701,
+      6191,
+      4565,
+      3904,
+      3990,
+      3843,
+      3812,
+      3852,
+      4021,
+      4313,
+      4953,
+      4073,
+      2195,
+      1439,
+      1309,
+      913,
+      644
+     ],
+     "total": null
+    }
+   ],
+   "notes": [
+    "Retired 2014. Hourly-by-lane exports exist for SB only; NB was not reported."
+   ],
+   "k_d": {
+    "year": 2013,
+    "k": 10,
+    "d": 57,
+    "dhv30": null,
+    "nb_k": null,
+    "sb_k": null
+   }
+  },
+  {
+   "location_id": "A335",
+   "description": "N of Oak Shadows (between the Oak Shadows exit and the Bitters entrance)",
+   "description_source": "derived from coordinates and handoff ramp list; TCDS has no description for this station",
+   "station_type": "permanent",
+   "tcds_type": "SPOT",
+   "tcds_category": "PERM",
+   "perm_station": true,
+   "collection_type": "HD Radar Length Based Classification",
+   "operation_status": "Active",
+   "active": true,
+   "lanes_tcds": 8,
+   "functional_class": "(2)Principal Arterial-Other Freeways and Expressways",
+   "control_section": "0253-04",
+   "lat": 29.570879,
+   "lon": -98.480184,
+   "nb_pos_m": 18733,
+   "sb_pos_m": 6914,
+   "snap_offset_m": 7.7,
+   "miles_from_i35": 10.33,
+   "in_model_domain": true,
+   "latest_aadt": {
+    "year": 2025,
+    "aadt": 148918,
+    "code": null,
+    "code_meaning": "count-based",
+    "nb": 74714,
+    "sb": 74203
+   },
+   "aadt_history": [
+    {
+     "year": 2025,
+     "aadt": 148918,
+     "code": null,
+     "nb": 74714,
+     "sb": 74203
+    },
+    {
+     "year": 2024,
+     "aadt": 147866,
+     "code": null,
+     "nb": 74668,
+     "sb": 73196
+    },
+    {
+     "year": 2023,
+     "aadt": 142466,
+     "code": null,
+     "nb": 72194,
+     "sb": 70271
+    },
+    {
+     "year": 2022,
+     "aadt": 136327,
+     "code": null,
+     "nb": 69162,
+     "sb": 67164
+    },
+    {
+     "year": 2021,
+     "aadt": 139180,
+     "code": "2",
+     "nb": 69170,
+     "sb": 70010
+    }
+   ],
+   "volume_count_dates": [
+    {
+     "date": "Sun 12/7/2025",
+     "interval_min": 15,
+     "total": 116243
+    },
+    {
+     "date": "Sat 11/1/2025",
+     "interval_min": 15,
+     "total": 125839
+    },
+    {
+     "date": "Fri 10/31/2025",
+     "interval_min": 15,
+     "total": 165351
+    },
+    {
+     "date": "Thu 10/30/2025",
+     "interval_min": 15,
+     "total": 167608
+    },
+    {
+     "date": "Wed 10/29/2025",
+     "interval_min": 15,
+     "total": 161909
+    },
+    {
+     "date": "Tue 10/28/2025",
+     "interval_min": 15,
+     "total": 157560
+    },
+    {
+     "date": "Mon 10/27/2025",
+     "interval_min": 15,
+     "total": 155280
+    },
+    {
+     "date": "Sun 10/26/2025",
+     "interval_min": 15,
+     "total": 116328
+    },
+    {
+     "date": "Sat 10/25/2025",
+     "interval_min": 15,
+     "total": 125427
+    },
+    {
+     "date": "Fri 10/24/2025",
+     "interval_min": 15,
+     "total": 166213
+    }
+   ],
+   "hourly": [
+    {
+     "date": "2025-10-28",
+     "weekday": "Tue",
+     "interval": "hourly",
+     "source": "TCDS Hourly Volume By Lane",
+     "raw_file": "data/raw/hourly_by_lane/A335_2025-10-28.csv",
+     "lanes_per_direction": 4,
+     "nb": [
+      618,
+      360,
+      290,
+      326,
+      587,
+      1624,
+      3412,
+      4567,
+      4731,
+      4321,
+      3864,
+      4313,
+      4588,
+      4969,
+      5609,
+      6341,
+      5796,
+      5056,
+      5360,
+      4191,
+      3403,
+      2381,
+      1811,
+      972
+     ],
+     "sb": [
+      371,
+      259,
+      258,
+      313,
+      891,
+      2425,
+      5740,
+      5914,
+      5396,
+      5227,
+      4580,
+      4549,
+      4419,
+      4405,
+      4496,
+      4954,
+      5243,
+      5325,
+      4258,
+      3062,
+      2221,
+      1848,
+      1234,
+      682
+     ],
+     "total": [
+      989,
+      619,
+      548,
+      639,
+      1478,
+      4049,
+      9152,
+      10481,
+      10127,
+      9548,
+      8444,
+      8862,
+      9007,
+      9374,
+      10105,
+      11295,
+      11039,
+      10381,
+      9618,
+      7253,
+      5624,
+      4229,
+      3045,
+      1654
+     ],
+     "daily": {
+      "nb": 79490,
+      "sb": 78070,
+      "total": 157560
+     },
+     "peaks": {
+      "am": {
+       "hour": 7,
+       "total": 10481,
+       "k": 0.0665,
+       "nb": 4567,
+       "sb": 5914,
+       "d_peak_dir": 0.564,
+       "peak_dir": "SB"
+      },
+      "pm": {
+       "hour": 15,
+       "total": 11295,
+       "k": 0.0717,
+       "nb": 6341,
+       "sb": 4954,
+       "d_peak_dir": 0.561,
+       "peak_dir": "NB"
+      }
+     }
+    },
+    {
+     "date": "2025-10-29",
+     "weekday": "Wed",
+     "interval": "hourly",
+     "source": "TCDS Hourly Volume By Lane",
+     "raw_file": "data/raw/hourly_by_lane/A335_2025-10-29.csv",
+     "lanes_per_direction": 4,
+     "nb": [
+      553,
+      352,
+      316,
+      356,
+      605,
+      1424,
+      3299,
+      4622,
+      4888,
+      4218,
+      3844,
+      4300,
+      4683,
+      5158,
+      5645,
+      6224,
+      5370,
+      5213,
+      5383,
+      4418,
+      3650,
+      2755,
+      1855,
+      1079
+     ],
+     "sb": [
+      333,
+      220,
+      255,
+      343,
+      836,
+      2317,
+      5612,
+      6425,
+      5981,
+      5318,
+      4724,
+      4612,
+      4655,
+      4569,
+      4783,
+      5085,
+      5376,
+      5489,
+      4555,
+      3281,
+      2383,
+      2184,
+      1501,
+      862
+     ],
+     "total": [
+      886,
+      572,
+      571,
+      699,
+      1441,
+      3741,
+      8911,
+      11047,
+      10869,
+      9536,
+      8568,
+      8912,
+      9338,
+      9727,
+      10428,
+      11309,
+      10746,
+      10702,
+      9938,
+      7699,
+      6033,
+      4939,
+      3356,
+      1941
+     ],
+     "daily": {
+      "nb": 80210,
+      "sb": 81699,
+      "total": 161909
+     },
+     "peaks": {
+      "am": {
+       "hour": 7,
+       "total": 11047,
+       "k": 0.0682,
+       "nb": 4622,
+       "sb": 6425,
+       "d_peak_dir": 0.582,
+       "peak_dir": "SB"
+      },
+      "pm": {
+       "hour": 15,
+       "total": 11309,
+       "k": 0.0698,
+       "nb": 6224,
+       "sb": 5085,
+       "d_peak_dir": 0.55,
+       "peak_dir": "NB"
+      }
+     }
+    },
+    {
+     "date": "2025-10-30",
+     "weekday": "Thu",
+     "interval": "hourly",
+     "source": "TCDS Hourly Volume By Lane",
+     "raw_file": "data/raw/hourly_by_lane/A335_2025-10-30.csv",
+     "lanes_per_direction": 4,
+     "nb": [
+      849,
+      431,
+      318,
+      370,
+      574,
+      1381,
+      3184,
+      4578,
+      4748,
+      4230,
+      3947,
+      4425,
+      4885,
+      5305,
+      5890,
+      6519,
+      5883,
+      5107,
+      5401,
+      4295,
+      3756,
+      3267,
+      3017,
+      1706
+     ],
+     "sb": [
+      432,
+      297,
+      343,
+      363,
+      865,
+      2324,
+      5494,
+      6484,
+      6070,
+      5475,
+      4791,
+      4728,
+      4723,
+      4727,
+      4955,
+      5217,
+      5569,
+      5010,
+      4841,
+      3506,
+      2411,
+      2204,
+      1721,
+      992
+     ],
+     "total": [
+      1281,
+      728,
+      661,
+      733,
+      1439,
+      3705,
+      8678,
+      11062,
+      10818,
+      9705,
+      8738,
+      9153,
+      9608,
+      10032,
+      10845,
+      11736,
+      11452,
+      10117,
+      10242,
+      7801,
+      6167,
+      5471,
+      4738,
+      2698
+     ],
+     "daily": {
+      "nb": 84066,
+      "sb": 83542,
+      "total": 167608
+     },
+     "peaks": {
+      "am": {
+       "hour": 7,
+       "total": 11062,
+       "k": 0.066,
+       "nb": 4578,
+       "sb": 6484,
+       "d_peak_dir": 0.586,
+       "peak_dir": "SB"
+      },
+      "pm": {
+       "hour": 15,
+       "total": 11736,
+       "k": 0.07,
+       "nb": 6519,
+       "sb": 5217,
+       "d_peak_dir": 0.555,
+       "peak_dir": "NB"
+      }
+     }
+    }
+   ],
+   "notes": [],
+   "k_d": {
+    "year": 2025,
+    "k": 8,
+    "d": 50,
+    "dhv30": 12013,
+    "nb_k": 9,
+    "sb_k": 10
+   }
+  },
+  {
+   "location_id": "15H23",
+   "description": "S of Thousand Oaks (between the Brook Hollow and Thousand Oaks exits)",
+   "description_source": "derived from coordinates and handoff ramp list; TCDS has no description for this station",
+   "station_type": "derived",
+   "tcds_type": "SPOT",
+   "tcds_category": "ANNUAL ACR",
+   "perm_station": false,
+   "collection_type": "Derived - Volume Balancing",
+   "operation_status": "Active",
+   "active": true,
+   "lanes_tcds": 8,
+   "functional_class": "(2)Principal Arterial-Other Freeways and Expressways",
+   "control_section": "0253-04",
+   "lat": 29.578383,
+   "lon": -98.477542,
+   "nb_pos_m": 19606,
+   "sb_pos_m": 6041,
+   "snap_offset_m": 7.8,
+   "miles_from_i35": 10.87,
+   "in_model_domain": true,
+   "latest_aadt": {
+    "year": 2025,
+    "aadt": 166787,
+    "code": "8",
+    "code_meaning": "Modified by Ramp Balancing",
+    "nb": 81730,
+    "sb": 85057
+   },
+   "aadt_history": [
+    {
+     "year": 2025,
+     "aadt": 166787,
+     "code": "8",
+     "nb": 81730,
+     "sb": 85057
+    },
+    {
+     "year": 2024,
+     "aadt": 164915,
+     "code": "8",
+     "nb": 81584,
+     "sb": 83331
+    },
+    {
+     "year": 2023,
+     "aadt": 157601,
+     "code": "8",
+     "nb": 77483,
+     "sb": 80118
+    },
+    {
+     "year": 2022,
+     "aadt": 138403,
+     "code": "8",
+     "nb": 64107,
+     "sb": 74296
+    },
+    {
+     "year": 2021,
+     "aadt": 157736,
+     "code": "2",
+     "nb": 77699,
+     "sb": 80037
+    }
+   ],
+   "volume_count_dates": [],
+   "hourly": [],
+   "notes": [
+    "Mainline only. Frontage roads at this point: NB 9,327 + SB 7,915 (2022). The model's 155,645 at nb 19000 is mainline + frontage."
+   ],
+   "k_d": null
+  },
+  {
+   "location_id": "M1247",
+   "description": "S of Loop 1604 (between the Donella exit and the Frontage Rd exit)",
+   "description_source": "derived from coordinates and handoff ramp list; TCDS has no description for this station",
+   "station_type": "short-term",
+   "tcds_type": "SPOT",
+   "tcds_category": "MVC",
+   "perm_station": false,
+   "collection_type": "Mounted Camera Classification",
+   "operation_status": "Active",
+   "active": true,
+   "lanes_tcds": null,
+   "functional_class": "(2)Principal Arterial-Other Freeways and Expressways",
+   "control_section": null,
+   "lat": 29.596489,
+   "lon": -98.47207,
+   "nb_pos_m": 21688,
+   "sb_pos_m": 3960,
+   "snap_offset_m": 11.1,
+   "miles_from_i35": 12.16,
+   "in_model_domain": true,
+   "latest_aadt": {
+    "year": 2025,
+    "aadt": 150164,
+    "code": "8",
+    "code_meaning": "Modified by Ramp Balancing",
+    "nb": 78737,
+    "sb": 71427
+   },
+   "aadt_history": [
+    {
+     "year": 2025,
+     "aadt": 150164,
+     "code": "8",
+     "nb": 78737,
+     "sb": 71427
+    },
+    {
+     "year": 2024,
+     "aadt": 142377,
+     "code": "8",
+     "nb": 77184,
+     "sb": 65193
+    },
+    {
+     "year": 2023,
+     "aadt": 138777,
+     "code": "8",
+     "nb": 71863,
+     "sb": 66914
+    },
+    {
+     "year": 2022,
+     "aadt": 120233,
+     "code": "8",
+     "nb": 62332,
+     "sb": 57901
+    },
+    {
+     "year": 2021,
+     "aadt": 136083,
+     "code": null,
+     "nb": 32429,
+     "sb": 32942
+    }
+   ],
+   "volume_count_dates": [
+    {
+     "date": "Tue 3/4/2025",
+     "interval_min": 60,
+     "total": 155074
+    },
+    {
+     "date": "Wed 8/7/2024",
+     "interval_min": 60,
+     "total": 157923
+    },
+    {
+     "date": "Tue 10/17/2023",
+     "interval_min": 60,
+     "total": 156716
+    },
+    {
+     "date": "Tue 10/11/2022",
+     "interval_min": 60,
+     "total": 151707
+    },
+    {
+     "date": "Wed 9/22/2021",
+     "interval_min": 60,
+     "total": 152389
+    },
+    {
+     "date": "Wed 12/2/2020",
+     "interval_min": 60,
+     "total": 145977
+    },
+    {
+     "date": "Mon 11/25/2019",
+     "interval_min": 60,
+     "total": 162423
+    },
+    {
+     "date": "Tue 11/27/2018",
+     "interval_min": 60,
+     "total": 144315
+    },
+    {
+     "date": "Thu 10/26/2017",
+     "interval_min": 60,
+     "total": 173197
+    },
+    {
+     "date": "Wed 9/7/2016",
+     "interval_min": 60,
+     "total": 157965
+    }
+   ],
+   "hourly": [
+    {
+     "date": "2023-10-17",
+     "weekday": "Tue",
+     "interval": "hourly",
+     "source": "TCDS Hourly Volume By Lane",
+     "raw_file": "data/raw/hourly_by_lane/M1247_2023-10-17.csv",
+     "lanes_per_direction": null,
+     "nb": [
+      495,
+      279,
+      272,
+      238,
+      452,
+      1067,
+      2684,
+      3991,
+      4510,
+      4219,
+      3669,
+      4082,
+      5011,
+      5286,
+      5607,
+      6117,
+      6593,
+      6089,
+      5392,
+      3778,
+      3005,
+      2243,
+      1094,
+      709
+     ],
+     "sb": [
+      329,
+      224,
+      167,
+      298,
+      791,
+      1971,
+      5657,
+      5542,
+      5461,
+      4961,
+      4871,
+      4681,
+      4784,
+      4873,
+      5128,
+      5832,
+      6011,
+      6243,
+      4882,
+      2506,
+      1815,
+      1191,
+      1009,
+      607
+     ],
+     "total": [
+      824,
+      503,
+      439,
+      536,
+      1243,
+      3038,
+      8341,
+      9533,
+      9971,
+      9180,
+      8540,
+      8763,
+      9795,
+      10159,
+      10735,
+      11949,
+      12604,
+      12332,
+      10274,
+      6284,
+      4820,
+      3434,
+      2103,
+      1316
+     ],
+     "daily": {
+      "nb": 76882,
+      "sb": 79834,
+      "total": 156716
+     },
+     "peaks": {
+      "am": {
+       "hour": 8,
+       "total": 9971,
+       "k": 0.0636,
+       "nb": 4510,
+       "sb": 5461,
+       "d_peak_dir": 0.548,
+       "peak_dir": "SB"
+      },
+      "pm": {
+       "hour": 16,
+       "total": 12604,
+       "k": 0.0804,
+       "nb": 6593,
+       "sb": 6011,
+       "d_peak_dir": 0.523,
+       "peak_dir": "NB"
+      }
+     }
+    },
+    {
+     "date": "2024-08-07",
+     "weekday": "Wed",
+     "interval": "hourly",
+     "source": "TCDS Hourly Volume By Lane",
+     "raw_file": "data/raw/hourly_by_lane/M1247_2024-08-07.csv",
+     "lanes_per_direction": null,
+     "nb": [
+      1143,
+      331,
+      296,
+      274,
+      511,
+      842,
+      2931,
+      4177,
+      4808,
+      4320,
+      3941,
+      4440,
+      5201,
+      5411,
+      6067,
+      6876,
+      7086,
+      6367,
+      5299,
+      4228,
+      3529,
+      2882,
+      2089,
+      1215
+     ],
+     "sb": [
+      434,
+      223,
+      212,
+      343,
+      708,
+      2167,
+      4546,
+      6657,
+      5614,
+      5079,
+      3933,
+      4031,
+      4292,
+      3975,
+      4147,
+      4456,
+      5064,
+      5028,
+      4106,
+      2906,
+      1903,
+      1810,
+      1270,
+      755
+     ],
+     "total": [
+      1577,
+      554,
+      508,
+      617,
+      1219,
+      3009,
+      7477,
+      10834,
+      10422,
+      9399,
+      7874,
+      8471,
+      9493,
+      9386,
+      10214,
+      11332,
+      12150,
+      11395,
+      9405,
+      7134,
+      5432,
+      4692,
+      3359,
+      1970
+     ],
+     "daily": {
+      "nb": 84264,
+      "sb": 73659,
+      "total": 157923
+     },
+     "peaks": {
+      "am": {
+       "hour": 7,
+       "total": 10834,
+       "k": 0.0686,
+       "nb": 4177,
+       "sb": 6657,
+       "d_peak_dir": 0.614,
+       "peak_dir": "SB"
+      },
+      "pm": {
+       "hour": 16,
+       "total": 12150,
+       "k": 0.0769,
+       "nb": 7086,
+       "sb": 5064,
+       "d_peak_dir": 0.583,
+       "peak_dir": "NB"
+      }
+     }
+    },
+    {
+     "date": "2025-03-04",
+     "weekday": "Tue",
+     "interval": "hourly",
+     "source": "TCDS Hourly Volume By Lane",
+     "raw_file": "data/raw/hourly_by_lane/M1247_2025-03-04.csv",
+     "lanes_per_direction": null,
+     "nb": [
+      538,
+      353,
+      266,
+      323,
+      571,
+      1531,
+      3632,
+      5036,
+      5244,
+      4158,
+      4036,
+      4392,
+      3849,
+      4165,
+      4840,
+      5654,
+      6148,
+      6721,
+      5726,
+      4265,
+      3090,
+      2611,
+      2079,
+      834
+     ],
+     "sb": [
+      268,
+      170,
+      177,
+      244,
+      738,
+      2404,
+      5807,
+      6116,
+      5917,
+      5098,
+      4443,
+      4075,
+      3964,
+      3865,
+      4208,
+      4802,
+      5301,
+      5421,
+      4402,
+      2882,
+      1832,
+      1290,
+      1054,
+      534
+     ],
+     "total": [
+      806,
+      523,
+      443,
+      567,
+      1309,
+      3935,
+      9439,
+      11152,
+      11161,
+      9256,
+      8479,
+      8467,
+      7813,
+      8030,
+      9048,
+      10456,
+      11449,
+      12142,
+      10128,
+      7147,
+      4922,
+      3901,
+      3133,
+      1368
+     ],
+     "daily": {
+      "nb": 80062,
+      "sb": 75012,
+      "total": 155074
+     },
+     "peaks": {
+      "am": {
+       "hour": 8,
+       "total": 11161,
+       "k": 0.072,
+       "nb": 5244,
+       "sb": 5917,
+       "d_peak_dir": 0.53,
+       "peak_dir": "SB"
+      },
+      "pm": {
+       "hour": 17,
+       "total": 12142,
+       "k": 0.0783,
+       "nb": 6721,
+       "sb": 5421,
+       "d_peak_dir": 0.554,
+       "peak_dir": "NB"
+      }
+     }
+    }
+   ],
+   "notes": [
+    "Single-day video counts (one per year), 60-min interval. The three latest Tue-Thu counts are exported."
+   ],
+   "k_d": {
+    "year": 2025,
+    "k": 8,
+    "d": 55,
+    "dhv30": 12142,
+    "nb_k": 9,
+    "sb_k": 9
+   }
+  },
+  {
+   "location_id": "15H28105",
+   "description": "S of Loop 1604 (between the Donella exit and the Frontage Rd exit)",
+   "description_source": "derived from coordinates and handoff ramp list; TCDS has no description for this station",
+   "station_type": "derived",
+   "tcds_type": "SPOT",
+   "tcds_category": "ANNUAL ACR",
+   "perm_station": false,
+   "collection_type": "Derived - Volume Balancing",
+   "operation_status": "Active",
+   "active": true,
+   "lanes_tcds": null,
+   "functional_class": "(2)Principal Arterial-Other Freeways and Expressways",
+   "control_section": "0253-04",
+   "lat": 29.597949,
+   "lon": -98.471648,
+   "nb_pos_m": 21856,
+   "sb_pos_m": 3792,
+   "snap_offset_m": 10.9,
+   "miles_from_i35": 12.27,
+   "in_model_domain": true,
+   "latest_aadt": {
+    "year": 2025,
+    "aadt": 150164,
+    "code": "8",
+    "code_meaning": "Modified by Ramp Balancing",
+    "nb": 78737,
+    "sb": 71427
+   },
+   "aadt_history": [
+    {
+     "year": 2025,
+     "aadt": 150164,
+     "code": "8",
+     "nb": 78737,
+     "sb": 71427
+    },
+    {
+     "year": 2024,
+     "aadt": 142377,
+     "code": "8",
+     "nb": 77184,
+     "sb": 65193
+    },
+    {
+     "year": 2023,
+     "aadt": 138777,
+     "code": "8",
+     "nb": 71863,
+     "sb": 66914
+    },
+    {
+     "year": 2022,
+     "aadt": 120233,
+     "code": "8",
+     "nb": 62332,
+     "sb": 57901
+    },
+    {
+     "year": 2021,
+     "aadt": 65371,
+     "code": "8",
+     "nb": 32429,
+     "sb": 32942
+    }
+   ],
+   "volume_count_dates": [],
+   "hourly": [],
+   "notes": [
+    "Mainline only; same AADT as M1247 (derived from it). Frontage roads at this point: NB 18,517 + SB 19,378 (2022). The model's 158,128 at nb 21900 is mainline + frontage."
+   ],
+   "k_d": null
+  },
+  {
+   "location_id": "15H24",
+   "description": "S of Loop 1604 (between the Donella exit and the Frontage Rd exit)",
+   "description_source": "derived from coordinates and handoff ramp list; TCDS has no description for this station",
+   "station_type": "derived",
+   "tcds_type": "SPOT",
+   "tcds_category": "INACTIVE",
+   "perm_station": false,
+   "collection_type": "Derived - Volume Balancing",
+   "operation_status": "Retired",
+   "active": false,
+   "lanes_tcds": 6,
+   "functional_class": "(2)Principal Arterial-Other Freeways and Expressways",
+   "control_section": "0253-04",
+   "lat": 29.59813,
+   "lon": -98.47162,
+   "nb_pos_m": 21876,
+   "sb_pos_m": 3772,
+   "snap_offset_m": 10.3,
+   "miles_from_i35": 12.28,
+   "in_model_domain": true,
+   "latest_aadt": {
+    "year": 2020,
+    "aadt": 56998,
+    "code": "2",
+    "code_meaning": "Estimated by Human",
+    "nb": null,
+    "sb": null
+   },
+   "aadt_history": [
+    {
+     "year": 2020,
+     "aadt": 56998,
+     "code": "2",
+     "nb": null,
+     "sb": null
+    },
+    {
+     "year": 2019,
+     "aadt": 64771,
+     "code": "3",
+     "nb": null,
+     "sb": null
+    },
+    {
+     "year": 2018,
+     "aadt": 62884,
+     "code": "3",
+     "nb": null,
+     "sb": null
+    },
+    {
+     "year": 2017,
+     "aadt": 62972,
+     "code": "8",
+     "nb": 30932,
+     "sb": 32040
+    },
+    {
+     "year": 2016,
+     "aadt": 67197,
+     "code": "7",
+     "nb": 32997,
+     "sb": 34200
+    }
+   ],
+   "volume_count_dates": [],
+   "hourly": [],
+   "notes": [],
+   "k_d": {
+    "year": 2018,
+    "k": 10,
+    "d": 53,
+    "dhv30": 6288,
+    "nb_k": null,
+    "sb_k": null
+   }
+  },
+  {
+   "location_id": "15H26",
+   "description": "N of the Loop 1604 interchange (past the NB model domain)",
+   "description_source": "derived from coordinates and handoff ramp list; TCDS has no description for this station",
+   "station_type": "short-term",
+   "tcds_type": "SPOT",
+   "tcds_category": "INACTIVE",
+   "perm_station": false,
+   "collection_type": "Mounted Camera Vehicles",
+   "operation_status": "Retired",
+   "active": false,
+   "lanes_tcds": 3,
+   "functional_class": "(2)Principal Arterial-Other Freeways and Expressways",
+   "control_section": "0253-04",
+   "lat": 29.613462,
+   "lon": -98.467165,
+   "nb_pos_m": 23635,
+   "sb_pos_m": 2013,
+   "snap_offset_m": 8.8,
+   "miles_from_i35": 13.37,
+   "in_model_domain": false,
+   "latest_aadt": {
+    "year": 2021,
+    "aadt": 51787,
+    "code": "2",
+    "code_meaning": "Estimated by Human",
+    "nb": 25818,
+    "sb": 19890
+   },
+   "aadt_history": [
+    {
+     "year": 2021,
+     "aadt": 51787,
+     "code": "2",
+     "nb": 25818,
+     "sb": 19890
+    },
+    {
+     "year": 2020,
+     "aadt": 49321,
+     "code": "2",
+     "nb": null,
+     "sb": null
+    },
+    {
+     "year": 2019,
+     "aadt": 56047,
+     "code": "9",
+     "nb": null,
+     "sb": null
+    },
+    {
+     "year": 2018,
+     "aadt": 56047,
+     "code": null,
+     "nb": null,
+     "sb": null
+    },
+    {
+     "year": 2017,
+     "aadt": 58719,
+     "code": null,
+     "nb": 29028,
+     "sb": 29680
+    }
+   ],
+   "volume_count_dates": [
+    {
+     "date": "Tue 2/9/2021",
+     "interval_min": 15,
+     "total": 44629
+    },
+    {
+     "date": "Wed 9/19/2018",
+     "interval_min": null,
+     "total": 57650
+    },
+    {
+     "date": "Wed 9/27/2017",
+     "interval_min": null,
+     "total": null
+    },
+    {
+     "date": "Wed 9/20/2017",
+     "interval_min": null,
+     "total": 59433
+    },
+    {
+     "date": "Wed 1/13/2016",
+     "interval_min": null,
+     "total": 61088
+    },
+    {
+     "date": "Wed 2/11/2015",
+     "interval_min": 15,
+     "total": 61088
+    },
+    {
+     "date": "Wed 7/23/2014",
+     "interval_min": 15,
+     "total": 62067
+    },
+    {
+     "date": "Wed 11/13/2013",
+     "interval_min": 15,
+     "total": 57114
+    },
+    {
+     "date": "Wed 10/2/2013",
+     "interval_min": 15,
+     "total": 49860
+    }
+   ],
+   "hourly": [
+    {
+     "date": "2021-02-09",
+     "weekday": "Tue",
+     "interval": "hourly",
+     "source": "TCDS Hourly Volume By Lane",
+     "raw_file": "data/raw/hourly_by_lane/15H26_2021-02-09.csv",
+     "lanes_per_direction": null,
+     "nb": [
+      180,
+      76,
+      87,
+      89,
+      151,
+      303,
+      881,
+      1603,
+      1678,
+      1450,
+      1287,
+      1266,
+      1349,
+      1571,
+      1616,
+      1992,
+      2247,
+      2281,
+      1534,
+      1135,
+      958,
+      673,
+      486,
+      291
+     ],
+     "sb": [
+      50,
+      55,
+      40,
+      99,
+      269,
+      648,
+      1835,
+      2155,
+      2159,
+      1567,
+      1341,
+      1281,
+      1064,
+      667,
+      689,
+      905,
+      1015,
+      1289,
+      1055,
+      454,
+      306,
+      222,
+      166,
+      114
+     ],
+     "total": [
+      230,
+      131,
+      127,
+      188,
+      420,
+      951,
+      2716,
+      3758,
+      3837,
+      3017,
+      2628,
+      2547,
+      2413,
+      2238,
+      2305,
+      2897,
+      3262,
+      3570,
+      2589,
+      1589,
+      1264,
+      895,
+      652,
+      405
+     ],
+     "daily": {
+      "nb": 25184,
+      "sb": 19445,
+      "total": 44629
+     },
+     "peaks": {
+      "am": {
+       "hour": 8,
+       "total": 3837,
+       "k": 0.086,
+       "nb": 1678,
+       "sb": 2159,
+       "d_peak_dir": 0.563,
+       "peak_dir": "SB"
+      },
+      "pm": {
+       "hour": 17,
+       "total": 3570,
+       "k": 0.08,
+       "nb": 2281,
+       "sb": 1289,
+       "d_peak_dir": 0.639,
+       "peak_dir": "NB"
+      }
+     }
+    }
+   ],
+   "notes": [
+    "Retired. Only 2021-02-09 has interval data. 3-lane camera count during the 2021-2022 US 281 expansion work; not representative of the current mainline."
+   ],
+   "k_d": {
+    "year": 2021,
+    "k": 7,
+    "d": 56,
+    "dhv30": 3783,
+    "nb_k": 9,
+    "sb_k": 11
+   }
+  },
+  {
+   "location_id": "M2994",
+   "description": "N of Loop 1604, S of Redland",
+   "description_source": "derived from coordinates and handoff ramp list; TCDS has no description for this station",
+   "station_type": "short-term",
+   "tcds_type": "SPOT",
+   "tcds_category": "MVC",
+   "perm_station": false,
+   "collection_type": "Mounted Camera Classification",
+   "operation_status": "Active",
+   "active": true,
+   "lanes_tcds": null,
+   "functional_class": "(3)Principal Arterial-Other",
+   "control_section": null,
+   "lat": 29.617624,
+   "lon": -98.465981,
+   "nb_pos_m": 24112,
+   "sb_pos_m": 1537,
+   "snap_offset_m": 15.0,
+   "miles_from_i35": 13.67,
+   "in_model_domain": false,
+   "latest_aadt": null,
+   "aadt_history": [],
+   "volume_count_dates": [],
+   "hourly": [],
+   "notes": [],
+   "k_d": null
+  },
+  {
+   "location_id": "15SP330",
+   "description": "N of Loop 1604, S of Redland",
+   "description_source": "derived from coordinates and handoff ramp list; TCDS has no description for this station",
+   "station_type": "derived",
+   "tcds_type": "SPOT",
+   "tcds_category": "ANNUAL ACR",
+   "perm_station": false,
+   "collection_type": "Derived - Volume Balancing",
+   "operation_status": "Active",
+   "active": true,
+   "lanes_tcds": 3,
+   "functional_class": "(3)Principal Arterial-Other",
+   "control_section": "0253-04",
+   "lat": 29.618851,
+   "lon": -98.465652,
+   "nb_pos_m": 24252,
+   "sb_pos_m": 1397,
+   "snap_offset_m": 17.9,
+   "miles_from_i35": 13.76,
+   "in_model_domain": false,
+   "latest_aadt": {
+    "year": 2025,
+    "aadt": 114675,
+    "code": "8",
+    "code_meaning": "Modified by Ramp Balancing",
+    "nb": 58140,
+    "sb": 56535
+   },
+   "aadt_history": [
+    {
+     "year": 2025,
+     "aadt": 114675,
+     "code": "8",
+     "nb": 58140,
+     "sb": 56535
+    },
+    {
+     "year": 2024,
+     "aadt": 107570,
+     "code": "8",
+     "nb": 52410,
+     "sb": 55160
+    },
+    {
+     "year": 2023,
+     "aadt": 98430,
+     "code": "8",
+     "nb": 45457,
+     "sb": 52973
+    },
+    {
+     "year": 2022,
+     "aadt": 92059,
+     "code": "3",
+     "nb": 42750,
+     "sb": 44499
+    },
+    {
+     "year": 2021,
+     "aadt": 89075,
+     "code": "2",
+     "nb": 43645,
+     "sb": 45430
+    }
+   ],
+   "volume_count_dates": [
+    {
+     "date": "Wed 9/27/2017",
+     "interval_min": 15,
+     "total": 96093
+    },
+    {
+     "date": "Wed 2/11/2015",
+     "interval_min": 15,
+     "total": 101738
+    },
+    {
+     "date": "Wed 7/23/2014",
+     "interval_min": 15,
+     "total": 104835
+    },
+    {
+     "date": "Wed 10/2/2013",
+     "interval_min": 15,
+     "total": 101652
+    }
+   ],
+   "hourly": [],
+   "notes": [],
+   "k_d": null
+  },
+  {
+   "location_id": "S330",
+   "description": "N of Loop 1604, S of Redland",
+   "description_source": "derived from coordinates and handoff ramp list; TCDS has no description for this station",
+   "station_type": "permanent",
+   "tcds_type": "SPOT",
+   "tcds_category": "PERM",
+   "perm_station": true,
+   "collection_type": "HD Radar Length Based Classification",
+   "operation_status": "Inactive - Long Term",
+   "active": false,
+   "lanes_tcds": 6,
+   "functional_class": "(3)Principal Arterial-Other",
+   "control_section": "0253-04",
+   "lat": 29.619328,
+   "lon": -98.465474,
+   "nb_pos_m": 24307,
+   "sb_pos_m": 1341,
+   "snap_offset_m": 13.9,
+   "miles_from_i35": 13.79,
+   "in_model_domain": false,
+   "latest_aadt": {
+    "year": 2018,
+    "aadt": 100593,
+    "code": null,
+    "code_meaning": "count-based",
+    "nb": 49069,
+    "sb": 51523
+   },
+   "aadt_history": [
+    {
+     "year": 2018,
+     "aadt": 100593,
+     "code": null,
+     "nb": 49069,
+     "sb": 51523
+    },
+    {
+     "year": 2017,
+     "aadt": 100732,
+     "code": null,
+     "nb": 49057,
+     "sb": 51673
+    },
+    {
+     "year": 2016,
+     "aadt": 100469,
+     "code": null,
+     "nb": 48654,
+     "sb": 51813
+    },
+    {
+     "year": 2015,
+     "aadt": 98947,
+     "code": null,
+     "nb": 48371,
+     "sb": 50576
+    },
+    {
+     "year": 2014,
+     "aadt": 95929,
+     "code": null,
+     "nb": 48053,
+     "sb": 47874
+    }
+   ],
+   "volume_count_dates": [
+    {
+     "date": "Fri 8/31/2018",
+     "interval_min": 60,
+     "total": 92777
+    },
+    {
+     "date": "Thu 8/30/2018",
+     "interval_min": 60,
+     "total": 109129
+    },
+    {
+     "date": "Wed 8/29/2018",
+     "interval_min": 60,
+     "total": 107055
+    },
+    {
+     "date": "Tue 8/28/2018",
+     "interval_min": 60,
+     "total": 106593
+    },
+    {
+     "date": "Mon 8/27/2018",
+     "interval_min": 60,
+     "total": 106175
+    },
+    {
+     "date": "Sun 8/26/2018",
+     "interval_min": 60,
+     "total": 79432
+    },
+    {
+     "date": "Sat 8/25/2018",
+     "interval_min": 60,
+     "total": 97280
+    },
+    {
+     "date": "Fri 8/24/2018",
+     "interval_min": 60,
+     "total": 111984
+    },
+    {
+     "date": "Thu 8/23/2018",
+     "interval_min": 60,
+     "total": 110268
+    },
+    {
+     "date": "Wed 8/22/2018",
+     "interval_min": 60,
+     "total": 107501
+    }
+   ],
+   "hourly": [
+    {
+     "date": "2018-08-28",
+     "weekday": "Tue",
+     "interval": "hourly",
+     "source": "TCDS Hourly Volume By Lane",
+     "raw_file": "data/raw/hourly_by_lane/S330_2018-08-28.csv",
+     "lanes_per_direction": 3,
+     "nb": [
+      430,
+      220,
+      198,
+      184,
+      341,
+      711,
+      1905,
+      2953,
+      2844,
+      2662,
+      2451,
+      2675,
+      2967,
+      3070,
+      3362,
+      3572,
+      3565,
+      3695,
+      3565,
+      3157,
+      2570,
+      2011,
+      1149,
+      695
+     ],
+     "sb": [
+      414,
+      306,
+      260,
+      381,
+      745,
+      1734,
+      4421,
+      5415,
+      5191,
+      3843,
+      3467,
+      3264,
+      3080,
+      3031,
+      2968,
+      2840,
+      2778,
+      2639,
+      2460,
+      2250,
+      1696,
+      1121,
+      847,
+      490
+     ],
+     "total": [
+      844,
+      526,
+      458,
+      565,
+      1086,
+      2445,
+      6326,
+      8368,
+      8035,
+      6505,
+      5918,
+      5939,
+      6047,
+      6101,
+      6330,
+      6412,
+      6343,
+      6334,
+      6025,
+      5407,
+      4266,
+      3132,
+      1996,
+      1185
+     ],
+     "daily": {
+      "nb": 50952,
+      "sb": 55641,
+      "total": 106593
+     },
+     "peaks": {
+      "am": {
+       "hour": 7,
+       "total": 8368,
+       "k": 0.0785,
+       "nb": 2953,
+       "sb": 5415,
+       "d_peak_dir": 0.647,
+       "peak_dir": "SB"
+      },
+      "pm": {
+       "hour": 15,
+       "total": 6412,
+       "k": 0.0602,
+       "nb": 3572,
+       "sb": 2840,
+       "d_peak_dir": 0.557,
+       "peak_dir": "NB"
+      }
+     }
+    },
+    {
+     "date": "2018-08-29",
+     "weekday": "Wed",
+     "interval": "hourly",
+     "source": "TCDS Hourly Volume By Lane",
+     "raw_file": "data/raw/hourly_by_lane/S330_2018-08-29.csv",
+     "lanes_per_direction": 3,
+     "nb": [
+      406,
+      202,
+      173,
+      177,
+      339,
+      728,
+      1918,
+      2934,
+      2976,
+      2634,
+      2442,
+      2767,
+      2986,
+      3092,
+      3411,
+      3462,
+      3748,
+      4129,
+      3833,
+      3166,
+      2861,
+      2020,
+      1187,
+      676
+     ],
+     "sb": [
+      285,
+      168,
+      126,
+      190,
+      585,
+      1815,
+      4526,
+      5272,
+      4973,
+      3692,
+      3236,
+      3256,
+      3077,
+      2944,
+      2952,
+      2735,
+      2798,
+      2893,
+      2658,
+      2262,
+      1828,
+      1223,
+      819,
+      475
+     ],
+     "total": [
+      691,
+      370,
+      299,
+      367,
+      924,
+      2543,
+      6444,
+      8206,
+      7949,
+      6326,
+      5678,
+      6023,
+      6063,
+      6036,
+      6363,
+      6197,
+      6546,
+      7022,
+      6491,
+      5428,
+      4689,
+      3243,
+      2006,
+      1151
+     ],
+     "daily": {
+      "nb": 52267,
+      "sb": 54788,
+      "total": 107055
+     },
+     "peaks": {
+      "am": {
+       "hour": 7,
+       "total": 8206,
+       "k": 0.0767,
+       "nb": 2934,
+       "sb": 5272,
+       "d_peak_dir": 0.642,
+       "peak_dir": "SB"
+      },
+      "pm": {
+       "hour": 17,
+       "total": 7022,
+       "k": 0.0656,
+       "nb": 4129,
+       "sb": 2893,
+       "d_peak_dir": 0.588,
+       "peak_dir": "NB"
+      }
+     }
+    },
+    {
+     "date": "2018-08-30",
+     "weekday": "Thu",
+     "interval": "hourly",
+     "source": "TCDS Hourly Volume By Lane",
+     "raw_file": "data/raw/hourly_by_lane/S330_2018-08-30.csv",
+     "lanes_per_direction": 3,
+     "nb": [
+      405,
+      214,
+      187,
+      163,
+      343,
+      712,
+      1931,
+      2958,
+      2892,
+      2524,
+      2616,
+      2895,
+      2895,
+      3243,
+      3505,
+      4016,
+      4297,
+      3648,
+      3781,
+      3186,
+      2782,
+      2226,
+      1469,
+      952
+     ],
+     "sb": [
+      263,
+      166,
+      127,
+      193,
+      531,
+      1737,
+      4330,
+      5365,
+      5102,
+      3720,
+      3264,
+      3266,
+      3282,
+      3005,
+      2682,
+      2556,
+      2845,
+      2740,
+      2726,
+      2484,
+      1939,
+      1408,
+      989,
+      569
+     ],
+     "total": [
+      668,
+      380,
+      314,
+      356,
+      874,
+      2449,
+      6261,
+      8323,
+      7994,
+      6244,
+      5880,
+      6161,
+      6177,
+      6248,
+      6187,
+      6572,
+      7142,
+      6388,
+      6507,
+      5670,
+      4721,
+      3634,
+      2458,
+      1521
+     ],
+     "daily": {
+      "nb": 53840,
+      "sb": 55289,
+      "total": 109129
+     },
+     "peaks": {
+      "am": {
+       "hour": 7,
+       "total": 8323,
+       "k": 0.0763,
+       "nb": 2958,
+       "sb": 5365,
+       "d_peak_dir": 0.645,
+       "peak_dir": "SB"
+      },
+      "pm": {
+       "hour": 16,
+       "total": 7142,
+       "k": 0.0654,
+       "nb": 4297,
+       "sb": 2845,
+       "d_peak_dir": 0.602,
+       "peak_dir": "NB"
+      }
+     }
+    }
+   ],
+   "notes": [
+    "Long-term inactive since 2018. Same location as 15SP330, the 'S of Redland' count used in the model."
+   ],
+   "k_d": {
+    "year": 2018,
+    "k": 8,
+    "d": 63,
+    "dhv30": 8366,
+    "nb_k": 8,
+    "sb_k": 10
+   }
+  }
+ ]
+}
