@@ -1,0 +1,530 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Remember the Merge · San Antonio Traffic Modeler</title>
+<meta name="description" content="A car-by-car simulation of San Antonio's US 281 McAllister Freeway on its real lane and ramp layout.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 60 60'%3E%3Cpath d='M8 6h44l-2 26c-1 12-10 20-20 24C20 52 11 44 10 32Z' fill='%2300663f' stroke='%23fff' stroke-width='3'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Overpass:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE work tool, a traffic engineer's bench model
+   IDEA a TxDOT guide sign and a TransGuide control-room screen: green sign band, asphalt monitors
+   PICTURE the corridor drawn live on its real lane layout with every car, plus a space-time diagram of speed waves
+   COLOUR sign green #00663f, asphalt #1d2124, traffic-map speed ramp red-amber-green, sign yellow accent
+   TYPE Overpass (Highway Gothic descendant) for everything
+   LAYOUT sign band with live figures; full-width road strip and zoom; space-time beside controls; notes below. Phone: stacked */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0f1311);--ink:light-dark(#15191b,#e6ebe8);--mute:light-dark(#56615b,#9ca8a1);--line:light-dark(#d8ddd9,#2a322d);--panel:light-dark(#f2f4f2,#161b18);--sign:#00663f;--sign2:#00532f;--yel:#f2c230;--asph:#1d2124}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 Overpass,"Segoe UI",system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(20px,3vw,40px) max(4vw,16px)}
+.sign{background:var(--sign);color:#fff;border-bottom:6px solid var(--sign2)}
+.signgrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);gap:24px 40px;align-items:end;max-width:1400px;margin:0 auto}
+.ttl{display:flex;gap:16px;align-items:center}
+.ttl svg{flex:none;width:58px;height:58px}
+h1{font-size:clamp(30px,3.6vw,46px);line-height:1.05;letter-spacing:-.02em;margin:0;font-weight:800;text-wrap:balance}
+.kick{margin:0 0 12px;font-size:16px;font-weight:600;opacity:.9}
+.sub{margin:10px 0 0;font-size:16px;opacity:.92;max-width:46em}
+.figs{display:grid;grid-template-columns:repeat(auto-fit,minmax(7.5em,1fr));gap:4px 18px;border-top:2px solid rgba(255,255,255,.5);padding-top:10px}
+.fg b{display:block;font-size:clamp(24px,2.6vw,32px);font-weight:800;line-height:1.1;white-space:nowrap;font-variant-numeric:tabular-nums}
+.fg span{font-size:13px;opacity:.88}
+.bar{display:flex;flex-wrap:wrap;gap:10px 14px;align-items:center;max-width:1400px;margin:16px auto 0}
+.clock{font-size:22px;font-weight:800;font-variant-numeric:tabular-nums;min-width:5.5em}
+.road{background:var(--asph);padding:14px max(4vw,16px) 16px}
+.road .in{max-width:1400px;margin:0 auto}
+#strip,#zoom{display:block;width:100%;cursor:crosshair;touch-action:manipulation}
+#zoom{margin-top:10px;cursor:default}
+.rhint{color:#aeb6b1;font-size:13px;margin:6px 0 0;display:flex;flex-wrap:wrap;gap:6px 18px;align-items:center}
+.key{display:inline-flex;align-items:center;gap:8px}
+.ramp{display:inline-block;width:150px;height:10px;border-radius:2px;background:linear-gradient(90deg,#7a0d0d,#d7301f 22%,#f28e2b 45%,#f2d541 73%,#3aa357)}
+.main{display:grid;grid-template-columns:minmax(0,1.75fr) minmax(0,1fr);gap:28px;max-width:1400px;margin:0 auto}
+h2{font-size:22px;line-height:1.15;margin:0 0 6px;font-weight:800;letter-spacing:-.01em}
+.cap{color:var(--mute);font-size:14px;margin:0 0 12px}
+.fig{position:relative;height:clamp(400px,50vw,560px);background:var(--asph);border-radius:6px}
+.fig>canvas{position:absolute;inset:0;width:100%;height:100%}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:16px 18px}
+.grp{padding:12px 0;border-top:1px solid var(--line)}
+.grp:first-of-type{border-top:0;padding-top:0}
+.gl{font-weight:800;font-size:15px;margin:0 0 8px}
+.seg{display:flex;flex-wrap:wrap;gap:0;border:1.5px solid var(--sign);border-radius:6px;overflow:hidden;width:max-content;max-width:100%}
+.seg button{font:600 15px Overpass,system-ui,sans-serif;border:0;background:transparent;color:inherit;padding:9px 13px;min-height:42px;cursor:pointer}
+.seg button+button{border-left:1.5px solid var(--sign)}
+.seg button[aria-pressed=true]{background:var(--sign);color:#fff}
+.sign .seg{border-color:#fff}
+.sign .seg button+button{border-color:#fff}
+.sign .seg button[aria-pressed=true]{background:#fff;color:var(--sign)}
+.btn{font:700 15px Overpass,system-ui,sans-serif;border:1.5px solid currentColor;background:transparent;color:inherit;border-radius:6px;padding:9px 14px;min-height:42px;cursor:pointer}
+.btn.fill{background:var(--yel);color:#111;border-color:var(--yel)}
+button:focus-visible,input:focus-visible{outline:3px solid var(--yel);outline-offset:2px}
+.sp8{height:8px}
+.rng{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 10px;align-items:center;margin:6px 0 10px}
+.rng label{font-size:15px}
+.rng output{font-weight:800;font-variant-numeric:tabular-nums;white-space:nowrap;text-align:right}
+.rng small{grid-column:1/-1;color:var(--mute);font-size:13px;line-height:1.35}
+input[type=range]{grid-column:1/-1;width:100%;accent-color:var(--sign);height:30px}
+.tog{display:flex;align-items:center;gap:10px;font-size:15px;min-height:40px;cursor:pointer}
+.tog input{width:22px;height:22px;accent-color:var(--sign)}
+#spark{width:100%;height:70px;display:block}
+.notes{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:28px 40px;max-width:1400px;margin:0 auto;border-top:1px solid var(--line);padding-top:28px}
+.notes p,.notes li{max-width:68ch}
+.notes ul{padding-left:1.1em;margin:8px 0}
+.presets{display:grid;gap:10px}
+.pre{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 14px;align-items:start;text-align:left;font:inherit;color:inherit;background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:12px 14px;cursor:pointer}
+.pre:hover{border-color:var(--sign)}
+.pre b{font-weight:800}
+.pre span{grid-column:2;color:var(--mute);font-size:14px;line-height:1.4}
+.pre i{grid-row:1/3;font-style:normal;font-weight:800;color:#fff;background:var(--sign);border-radius:4px;width:30px;height:30px;display:grid;place-items:center}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{padding:7px 8px;border-bottom:1px solid var(--line);text-align:left;vertical-align:middle}
+th{font-size:13px;color:var(--mute);font-weight:600}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+td input{width:5.5em;font:16px Overpass,system-ui,sans-serif;padding:5px 6px;border:1px solid var(--line);border-radius:4px;background:var(--bg);color:var(--ink);text-align:right}
+.src a{color:inherit}
+.small{font-size:14px;color:var(--mute)}
+@media(max-width:900px){.signgrid,.main,.notes{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){.ttl svg{width:46px;height:46px}table{font-size:14px}th,td{padding:6px 4px}.fig{height:400px}}
+</style>
+</head>
+<body>
+<header class="band sign">
+  <div class="signgrid">
+    <div>
+      <p class="kick">Remember the Merge · San Antonio traffic modeler</p>
+      <div class="ttl">
+        <svg viewBox="0 0 60 60" aria-hidden="true"><path d="M8 6h44l-2 26c-1 12-10 20-20 24C20 52 11 44 10 32Z" fill="#fff" stroke="#111" stroke-width="2.5"/><text x="30" y="38" text-anchor="middle" font-family="Overpass,sans-serif" font-weight="800" font-size="19" fill="#111">281</text></svg>
+        <h1>US 281, I-35 to Loop 1604</h1>
+      </div>
+      <p class="sub">A car-by-car simulation of the McAllister Freeway on its real lane and ramp layout. Every driver has their own desired speed, following gap, braking style and comfort in curves.</p>
+    </div>
+    <div class="figs">
+      <div class="fg"><b id="fTT">–</b><span>Trip time, end to end</span></div>
+      <div class="fg"><b id="fSp">–</b><span>Average speed</span></div>
+      <div class="fg"><b id="fQ">–</b><span>Out the far end, veh/h</span></div>
+      <div class="fg"><b id="fW">–</b><span>Waiting to get on</span></div>
+    </div>
+  </div>
+  <div class="bar">
+    <span class="clock" id="clock">5:00 PM</span>
+    <button class="btn" id="play" style="color:#fff">Pause</button>
+    <div class="seg" id="spd" role="group" aria-label="Simulation speed"><button data-v="1">1×</button><button data-v="5">5×</button><button data-v="10" aria-pressed="true">10×</button><button data-v="30">30×</button></div>
+    <button class="btn" id="reset" style="color:#fff">Restart</button>
+  </div>
+</header>
+
+<section class="road" aria-label="Live corridor view">
+  <div class="in">
+    <canvas id="strip" height="170" aria-label="Every lane from I-35 to Loop 1604, each car colored by speed"></canvas>
+    <canvas id="zoom" height="150" aria-label="Close-up of a half-mile section"></canvas>
+    <p class="rhint"><span class="key"><span class="ramp"></span>0 → 55+ mph</span><span>Tap the road to move the close-up. Yellow brackets are curves. Ticks under the road are ramps (long = entrance); red bars are on-ramp queues.</span></p>
+  </div>
+</section>
+
+<main class="band">
+  <div class="main">
+    <div>
+      <h2>Speed waves over time</h2>
+      <p class="cap">Each column is a 10-second snapshot of average speed along the corridor; time runs left to right. Diagonal red streaks moving against traffic are stop-and-go waves.</p>
+      <div class="fig"><canvas id="st"></canvas></div>
+    </div>
+    <aside class="panel" aria-label="Model controls">
+      <div class="grp">
+        <p class="gl">Trip time, last 90 min</p>
+        <canvas id="spark"></canvas>
+      </div>
+      <div class="grp">
+        <p class="gl">Direction, day and time</p>
+        <div class="seg" id="dir" role="group" aria-label="Direction"><button data-v="N" aria-pressed="true">Northbound</button><button data-v="S">Southbound</button></div>
+        <div class="sp8"></div>
+        <div class="seg" id="day" role="group" aria-label="Day type"><button data-v="wk" aria-pressed="true">Weekday</button><button data-v="avg">Average day</button></div>
+        <div class="sp8"></div>
+        <div class="seg" id="per" role="group" aria-label="Time of day"><button data-v="am">AM rush</button><button data-v="mid">Midday</button><button data-v="pm" aria-pressed="true">PM rush</button></div>
+        <div class="rng"><label for="dem">Extra demand</label><output id="demO">100%</output><input type="range" id="dem" min="50" max="140" step="5" value="100"><small>TxDOT's daily counts average all seven days. Weekday adds 10%.</small></div>
+      </div>
+      <div class="grp">
+        <p class="gl">Drivers</p>
+        <div class="rng"><label for="var">Variety between drivers</label><output id="varO">1.0</output><input type="range" id="var" min="0" max="2" step="0.1" value="1"><small>0 = identical clones. Applies to cars entering from now on.</small></div>
+        <div class="rng"><label for="noi">Inattention (speed wobble)</label><output id="noiO">0.5</output><input type="range" id="noi" min="0" max="1.5" step="0.1" value="0.5"></div>
+        <div class="rng"><label for="trk">Trucks</label><output id="trkO">6%</output><input type="range" id="trk" min="0" max="20" step="1" value="6"></div>
+        <div class="rng"><label for="smo">Smooth cruise-control drivers</label><output id="smoO">0%</output><input type="range" id="smo" min="0" max="40" step="5" value="0"><small>Steady following, no wobble. White dot in the close-up.</small></div>
+      </div>
+      <div class="grp">
+        <p class="gl">Curves</p>
+        <label class="tog"><input type="checkbox" id="crv" checked> Drivers slow for curves</label>
+        <div class="rng"><label for="lat">Sideways force drivers accept</label><output id="latO">0.22 g</output><input type="range" id="lat" min="1" max="3.5" step="0.1" value="2.2"><small>Curve speed ≈ √(lateral acceleration × radius). Lower = more cautious.</small></div>
+      </div>
+      <div class="grp">
+        <button class="btn fill" id="tap">Tap the brakes in the close-up</button>
+      </div>
+    </aside>
+  </div>
+</main>
+
+<section class="band" style="padding-top:0">
+  <div class="notes">
+    <div>
+      <h2>Experiments to try</h2>
+      <p class="cap">Each one restarts the model with the settings described.</p>
+      <div class="presets" id="presets"></div>
+    </div>
+    <div>
+      <h2>Curves in this direction</h2>
+      <p class="cap">Radius at the tightest point, measured from OpenStreetMap road geometry. Edit a radius to experiment; it takes effect immediately.</p>
+      <div class="scroll"><table id="ctab"><thead><tr><th>#</th><th>Where</th><th class="n">Mile</th><th class="n">Radius, ft</th><th class="n">Comfort speed</th></tr></thead><tbody></tbody></table></div>
+    </div>
+    <div>
+      <h2>How the model works</h2>
+      <ul>
+        <li><b>Geometry:</b> every lane add, lane drop, entrance and exit from OpenStreetMap, separately for each direction. Lanes added at an entrance and dropped at the next exit become weaving sections, as they are on the road.</li>
+        <li><b>Car following:</b> the Intelligent Driver Model. Each driver accelerates toward a desired speed and brakes to keep a time gap to the car ahead.</li>
+        <li><b>Lane changes:</b> MOBIL. A driver moves over when it gains enough without making the new follower brake hard. Drivers heading for an exit work right; drivers in a lane that is about to end work left.</li>
+        <li><b>Curves:</b> each driver's curve speed is √(a·R), scaled by a personal caution factor, and they start slowing up to 700 m before the curve.</li>
+        <li><b>Demand:</b> 2022 TxDOT daily counts × a peak-hour share (6–7%) × 56% in the peak direction, plus 10% on weekdays. Ramp volumes are set so the mainline matches each count station, on top of a base exchange at every interchange.</li>
+      </ul>
+    </div>
+    <div>
+      <h2>What's real and what's estimated</h2>
+      <div class="scroll"><table>
+        <thead><tr><th>Input</th><th>Basis</th></tr></thead>
+        <tbody>
+          <tr><td>Lanes, ramps, speed limits, curve radii</td><td>OpenStreetMap, both directions</td></tr>
+          <tr><td>Mainline volumes</td><td>2022 TxDOT counts at 10 stations, 85k–176k vehicles/day</td></tr>
+          <tr><td>Weekday, peak-hour and direction factors</td><td>Typical urban-freeway values, not measured here</td></tr>
+          <tr><td>Volume on each ramp</td><td>Estimated from the count stations on either side</td></tr>
+          <tr><td>Traffic arriving from I-37 downtown</td><td>Estimated at 80k/day</td></tr>
+          <tr><td>Frontage roads, HOV, incidents</td><td>Not modeled</td></tr>
+        </tbody>
+      </table></div>
+      <p class="small src">Sources: road geometry © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a> · <a href="https://texashighwayman.com/us281n.shtml">Texas Highway Man, US 281 North</a> (2022 TxDOT AADT, congestion patterns) · Treiber, Hennecke &amp; Helbing 2000 (IDM) · Kesting, Treiber &amp; Helbing 2007 (MOBIL).</p>
+    </div>
+  </div>
+</section>
+
+<script>
+{
+const MI=1609.34,DT=0.25,MPH=0.44704,FT=0.3048,MAXL=5,NB0=2112,DISP=(23991-NB0)/MI;
+// Geometry from OpenStreetMap. Positions are metres along each direction's mainline (absolute chain distance).
+const GEO={
+  N:{a:2112,b:22202,toNB:x=>x,
+    lanes:[[2112,2476,3],[2476,2589,4],[2589,2656,3],[2656,3907,4],[3907,6381,3],[6381,8862,4],[8862,8996,5],[8996,10462,4],[10462,11287,5],[11287,11748,4],[11748,13425,3],[13425,13735,4],[13735,14116,5],[14116,15268,4],[15268,15891,5],[15891,17753,4],[17753,18169,5],[18169,18838,4],[18838,19216,5],[19216,21077,4],[21077,21298,5],[21298,22202,4]],
+    speed:[[2112,6825,60],[6825,22202,65]],
+    ramps:[[2476,'on',1,'I-35'],[2656,'on',1,'I-35'],[3286,'on',1,'Josephine'],[3907,'off',1,"St. Mary's"],[5035,'on',1,"St. Mary's"],[5631,'off',1,'Hildebrand'],[6381,'on',1,'Hildebrand'],[8563,'off',1,'Basse East'],[8996,'off',1,'West Basse'],[9748,'off',1,'Jones-Maltsberger'],[10462,'on',2,'Basse / J-M'],[11287,'off',2,'I-410',1],[11748,'off',2,'Airport Blvd'],[12199,'off',1,'Airport'],[12596,'off',1,'Isom'],[13425,'on',1,'from I-410',1],[13735,'on',1,'from I-410',1],[14116,'off',1,'Nakoma'],[14486,'on',1,'Isom / Nakoma'],[15268,'on',1,'Nakoma'],[15891,'off',1,'Wurzbach'],[16973,'off',1,'Bitters'],[17753,'on',1,'Wurzbach'],[18169,'off',1,'Oak Shadows'],[18838,'on',1,'Bitters'],[19216,'off',1,'Brook Hollow'],[19893,'off',1,'Thousand Oaks'],[21077,'on',1,'Brook Hollow'],[21298,'off',1,'Donella'],[21965,'off',1,'Frontage Rd']],
+    curves:[[2112,2250,954,'Pearl'],[2275,2725,857,'Pearl / Broadway'],[2725,3400,811,'Josephine S-curve'],[3400,4125,895,"St. Mary's"],[4125,4600,1779,'Brackenridge golf course'],[4600,5325,1229,'Brackenridge golf course'],[5525,6450,924,'Zoo / Hildebrand'],[6975,7525,2432,'Olmos Dam'],[9350,9825,1160,'Basse / Quarry'],[11175,11800,1419,'I-410 interchange'],[14525,15175,1114,'Nakoma to Wurzbach']]},
+  S:{a:1700,b:23322,toNB:x=>25640-x,
+    lanes:[[1700,2305,3],[2305,2614,4],[2614,3773,3],[3773,4529,5],[4529,5557,4],[5557,6279,5],[6279,8785,4],[8785,10384,5],[10384,11743,4],[11743,12933,3],[12933,13329,4],[13329,14439,3],[14439,14622,4],[14622,14929,5],[14929,19302,4],[19302,21740,3],[21740,22926,4],[22926,23322,3]],
+    speed:[[1700,18841,65],[18841,23322,60]],
+    ramps:[[2305,'on',1,'Loop 1604',1],[2614,'off',1,'Donella'],[3773,'on',2,'Loop 1604',1],[4330,'on',1,'Thousand Oaks'],[4529,'off',1,'Brook Hollow'],[5557,'on',1,'Brook Hollow'],[6279,'off',1,'Bitters'],[7263,'on',1,'Bitters'],[7683,'off',1,'Wurzbach / Nakoma'],[8785,'on',1,'Wurzbach'],[9946,'on',1,'Nakoma'],[10384,'off',2,'San Pedro'],[10872,'off',1,'Isom'],[11743,'off',2,'I-410',1],[12298,'off',1,'Airport'],[12933,'on',1,'Airport'],[13329,'off',1,'Sunset'],[14439,'on',1,'from I-410',1],[14622,'on',1,'from I-410',1],[14929,'off',2,'Jones-Maltsberger'],[15930,'on',1,'Basse'],[16786,'on',1,'Jones-Maltsberger'],[17301,'on',1,'Basse'],[19302,'off',1,'Hildebrand'],[20141,'on',1,'Hildebrand'],[20703,'off',1,"St. Mary's"],[21740,'on',1,"St. Mary's"],[22396,'off',1,'Josephine'],[22926,'off',1,'I-35 South',1]],
+    curves:[[10475,11150,1108,'Wurzbach to Nakoma'],[13875,14475,1313,'I-410 interchange'],[15825,16300,1175,'Quarry / Basse'],[18125,18675,2604,'Olmos Dam'],[19175,20150,859,'Hildebrand / Zoo'],[20325,21075,1426,'Brackenridge golf course'],[21050,21525,1772,'Brackenridge golf course'],[21525,22275,860,"St. Mary's"],[22300,22950,741,'Josephine S-curve'],[23050,23322,868,'Pearl']]}};
+// 2022 TxDOT AADT (both directions), located by northbound chain distance. First point is my estimate of I-37 traffic continuing north.
+const STN=[[2112,80000],[2900,129380],[5400,138119],[6700,139941],[9100,120476],[10300,121661],[11500,98867],[13000,85176],[13950,176296],[19000,155645],[21900,158128],[23900,92059]];
+const LABELS=[[2112,'I-35',3],[3907,"St. Mary's",1],[5631,'Hildebrand',2],[8996,'Basse',2],[11287,'I-410',3],[14116,'Nakoma',2],[15891,'Wurzbach',3],[16973,'Bitters',1],[19216,'Brook Hollow',2],[21298,'Donella',1],[23000,'Loop 1604',3]];
+const PER={am:{start:6.5,peak:7.75,K:0.062},mid:{start:11,peak:null,K:0.05},pm:{start:15.75,peak:17.25,K:0.07}};
+const P={dir:'N',per:'pm',day:'wk',dem:1,speed:10,variety:1,noise:0.5,truck:0.06,smooth:0,curves:true,alat:2.2,bsafe:4};
+const $=id=>document.getElementById(id);
+const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
+let g2=null;const gauss=()=>{if(g2!==null){const r=g2;g2=null;return r}let u=0;while(!u)u=Math.random();const v=Math.random(),m=Math.sqrt(-2*Math.log(u));g2=m*Math.sin(2*Math.PI*v);return m*Math.cos(2*Math.PI*v)};
+const dispNB=nb=>(nb-NB0)/MI;
+let G,L,LSEG,SPD,RAMPS,CURV,ENDS,q0,lanes,t,cred0,entryQ,outLog,trips,ttHist,sampleT=0,zc=7.7,running=true;
+const absOf=s=>s+G.a;
+const disp=s=>dispNB(G.toNB(absOf(s)));
+const sOfDisp=mi=>{const nb=mi*MI+NB0;return(P.dir==='N'?nb:25640-nb)-G.a};
+const countAt=s=>{for(const r of LSEG)if(s<r[1])return r[2];return LSEG[LSEG.length-1][2]};
+const exists=(i,s)=>i<countAt(s);
+const limitAt=s=>{for(const r of SPD)if(s<r[1])return r[2];return SPD[SPD.length-1][2]};
+const aadtNB=nb=>{if(nb<=STN[0][0])return STN[0][1];for(let k=1;k<STN.length;k++){const[a,va]=STN[k-1],[b,vb]=STN[k];if(nb<=b)return va+(vb-va)*(nb-a)/(b-a)}return STN[STN.length-1][1]};
+const hourly=()=>PER[P.per].K*(P.per==='mid'?0.5:0.56)*(P.day==='wk'?1.1:1);
+const Q=s=>aadtNB(G.toNB(absOf(s)))*hourly();
+const factor=t=>{const p=PER[P.per];if(p.peak===null)return 1;const d=(t-p.peak*3600)/3000;return 0.7+0.3*Math.exp(-d*d)};
+
+function plan(){
+  G=GEO[P.dir];L=G.b-G.a;
+  LSEG=G.lanes.map(r=>[r[0]-G.a,r[1]-G.a,r[2]]);
+  SPD=G.speed.map(r=>[r[0]-G.a,r[1]-G.a,r[2]*MPH]);
+  RAMPS=G.ramps.map(r=>({s:r[0]-G.a,type:r[1],lanes:r[2],name:r[3],fwy:!!r[4],on:0,off:0,pOff:0,q:0,cred:0}));
+  RAMPS.forEach(r=>{r.disp=disp(r.s);r.add=countAt(r.s+10)>countAt(r.s-10)});
+  CURV=G.curves.map(c=>({s1:c[0]-G.a,s2:c[1]-G.a,R:c[2],name:c[3]}));
+  CURV.forEach(c=>{const a=disp(c.s1),b=disp(c.s2);c.a=Math.min(a,b);c.b=Math.max(a,b)});
+  ENDS=[];for(let i=0;i<MAXL;i++)ENDS.push([]);
+  for(let k=1;k<LSEG.length;k++){const nb=LSEG[k-1][2],na=LSEG[k][2];for(let i=na;i<nb;i++)ENDS[i].push(LSEG[k][0])}
+  // ramp volumes: base exchange, then adjusted so the mainline meets each count station
+  const st=STN.map(([nb])=>{const s=(P.dir==='N'?nb:25640-nb)-G.a;return s}).filter(s=>s>0&&s<L).sort((a,b)=>a-b);
+  const marks=[0,...st,L];q0=Q(0);let q=q0;
+  for(let k=1;k<marks.length;k++){
+    const rs=RAMPS.filter(r=>r.s>marks[k-1]&&r.s<=marks[k]);let qq=q;
+    for(const r of rs){const w=r.fwy?0.12:0.06;if(r.type==='off'){r.off=w*qq;qq-=r.off}else{r.on=w*qq;qq+=r.on}}
+    if(k<marks.length-1){const d=Q(marks[k])-qq;const pool=rs.filter(r=>d>0?r.type==='on':r.type==='off');
+      const tot=pool.reduce((s,r)=>s+(r.fwy?3:1),0);for(const r of pool){const sh=Math.abs(d)*(r.fwy?3:1)/tot;if(d>0)r.on+=sh;else r.off+=sh}}
+    for(const r of rs){if(r.type==='on')r.on=Math.min(r.on,r.fwy?1700*r.lanes:1000);if(r.type==='off'){r.pOff=clamp(r.off/Math.max(q,1),0,0.85);q-=r.pOff*q}else q+=r.on}}
+  buildEnds();
+}
+function buildEnds(){}
+const laneEnd=(i,s)=>{if(i>=MAXL)return -1;for(const e of ENDS[i])if(e>s)return e;return Infinity};
+function assignExit(c){c.exit=-1;for(let j=0;j<RAMPS.length;j++){const r=RAMPS[j];if(r.type==='off'&&r.pOff>0&&r.s>c.x+300&&Math.random()<r.pOff){c.exit=j;return}}}
+function makeCar(x,lane,v){
+  const vr=P.variety,truck=Math.random()<P.truck,smooth=!truck&&Math.random()<P.smooth;
+  const c={x,v,lane,truck,smooth,len:truck?16:4.8,s0:2,f:clamp(1.07+0.06*vr*gauss(),0.85,1.3),
+    T:(smooth?1.3:clamp(1.2+0.3*vr*gauss(),0.7,2.4))+(truck?0.4:0),
+    a:truck?0.6:smooth?1.1:clamp(1.0+0.3*vr*gauss(),0.5,2),b:truck?1.3:clamp(1.6+0.3*vr*gauss(),1,2.5),
+    lat:clamp(1+0.18*vr*gauss(),0.6,1.5),pol:clamp(0.25+0.2*vr*gauss(),0,0.8),noise:0,cool:1+Math.random()*3,brakeT:0,acc:0,v0e:28,t0:-1};
+  assignExit(c);return c;
+}
+function v0eff(c){
+  const lim=limitAt(c.x);let v0=c.truck?Math.min(lim*c.f,63*MPH):lim*c.f;
+  if(P.curves)for(const cu of CURV){const vc=Math.sqrt(P.alat*c.lat*cu.R*FT);
+    if(c.x>=cu.s1&&c.x<=cu.s2)v0=Math.min(v0,vc);else if(c.x<cu.s1&&cu.s1-c.x<700)v0=Math.min(v0,Math.sqrt(vc*vc+1.6*(cu.s1-c.x)))}
+  if(c.exit>=0){const d=RAMPS[c.exit].s-c.x;if(d<200)v0=Math.min(v0,24+d*0.02)}
+  return Math.max(v0,3);
+}
+function idm(c,v0,gap,vl){const v=c.v,ss=c.s0+Math.max(0,v*c.T+v*(v-vl)/(2*Math.sqrt(c.a*c.b))),g=Math.max(gap,0.1);return c.a*(1-(v/v0)**4-(ss/g)**2)}
+const exitsAt=(c,e)=>c.exit>=0&&Math.abs(RAMPS[c.exit].s-e)<40;
+function accIn(c,i,ld){
+  let a=ld?idm(c,c.v0e,ld.x-ld.len-c.x,ld.v):c.a*(1-(c.v/c.v0e)**4);
+  const e=laneEnd(i,c.x);if(e-c.x<500&&!exitsAt(c,e))a=Math.min(a,idm(c,c.v0e,e-c.x,0));
+  return a;
+}
+const lb=(arr,x)=>{let lo=0,hi=arr.length;while(lo<hi){const m=(lo+hi)>>1;if(arr[m].x<x)lo=m+1;else hi=m}return lo};
+const idxOf=(arr,c)=>{const k=lb(arr,c.x);for(let j=Math.max(0,k-3);j<Math.min(arr.length,k+4);j++)if(arr[j]===c)return j;return arr.indexOf(c)};
+function moveCar(c,j){const own=lanes[c.lane];own.splice(idxOf(own,c),1);const tj=lanes[j];tj.splice(lb(tj,c.x),0,c);c.lane=j;c.cool=3+Math.random()*2}
+function mobil(c,j,bias,urgent){
+  if(j<0||j>=MAXL||!exists(j,c.x)||!exists(j,c.x+40))return false;
+  const tj=lanes[j],k=lb(tj,c.x),ln=tj[k],fn=tj[k-1],mg=urgent?0.8:2;
+  if(ln&&ln.x-ln.len-c.x<mg)return false;
+  if(fn&&c.x-c.len-fn.x<mg)return false;
+  const aNew=accIn(c,j,ln);let fnGain=0;
+  if(fn){const fnNew=idm(fn,fn.v0e,c.x-c.len-fn.x,c.v);if(fnNew<-(urgent?6:P.bsafe))return false;fnGain=fnNew-fn.acc}
+  const own=lanes[c.lane],ki=idxOf(own,c),ol=own[ki+1],of=own[ki-1];let ofGain=0;
+  if(of){const ofNew=ol?idm(of,of.v0e,ol.x-ol.len-of.x,ol.v):of.a*(1-(of.v/of.v0e)**4);ofGain=ofNew-of.acc}
+  return aNew-c.acc+c.pol*(fnGain+ofGain)>0.2-bias;
+}
+// lanes are numbered from the median: 0 = leftmost; the rightmost lane is countAt(s)-1. Lanes are added and dropped on the right.
+function tryLC(c){
+  let bR=0,bL=0,noL=false,urgent=false;
+  if(c.exit>=0){const d=RAMPS[c.exit].s-c.x;if(d<2000){noL=true;bR=0.4+2.6*(1-d/2000);if(d<250)urgent=true}}
+  const e=laneEnd(c.lane,c.x),de=e-c.x;
+  if(de<900&&!exitsAt(c,e)){bL=0.4+3*(1-de/900);if(de<120)urgent=true}
+  const rightEnds=j=>{const er=laneEnd(j,c.x);return er-c.x<900&&!exitsAt(c,er)};
+  if(bL>0){if(mobil(c,c.lane-1,bL,urgent))moveCar(c,c.lane-1);return}
+  if(bR>0){if(!rightEnds(c.lane+1)||exitsAt(c,laneEnd(c.lane+1,c.x))){if(mobil(c,c.lane+1,bR,urgent))moveCar(c,c.lane+1)}return}
+  if(!noL&&mobil(c,c.lane-1,-0.1,false)){moveCar(c,c.lane-1);return}
+  if(mobil(c,c.lane+1,rightEnds(c.lane+1)?-9:0.1,false))moveCar(c,c.lane+1);
+}
+function insertIn(lane,zs,ze,forced){
+  if(!exists(lane,zs))return false;const le=laneEnd(lane,zs);ze=Math.min(ze,le-25);if(ze<=zs)return false;
+  const l0=lanes[lane],k0=lb(l0,zs);let prev=l0[k0-1],best=null;
+  for(let j=k0;;j++){const cur=l0[j],back=prev?prev.x:-1e9,front=cur?cur.x-cur.len:1e9,lo=Math.max(back+5,zs),hi=Math.min(front-2,ze);
+    if(hi>lo){const g=front-back;if(!best||g>best.g)best={g,prev,cur,x:(lo+hi)/2}}
+    if(!cur||cur.x-cur.len>ze)break;prev=cur}
+  if(!best)return false;
+  const{prev:p,cur:q,x}=best;let v=p&&q?(p.v+q.v)/2:q?q.v:p?p.v:24;v=Math.min(v,25);
+  const fg=forced?0.6:1;if(q&&q.x-q.len-x<fg*(1+0.3*v))return false;
+  if(p&&(x-4.8-p.x<fg*(1+0.25*p.v)||idm(p,p.v0e,x-4.8-p.x,v)<(forced?-6:-4)))return false;
+  const c=makeCar(x,lane,v);c.v0e=v0eff(c);l0.splice(lb(l0,x),0,c);return true;
+}
+function tryMerge(r){
+  const n=countAt(r.s+10);if(r.s+40>L)return false;
+  const zs=r.s+(r.add?5:30),ze=r.s+(r.add?200:280);
+  const f=r.q>8;if(insertIn(n-1,zs,ze,f))return true;
+  return r.lanes>1&&insertIn(n-2,zs,ze,f);
+}
+function tryEnter(){
+  const n=countAt(1);let best=0,bg=-1e9;
+  for(let i=0;i<n;i++){const f=lanes[i][0],g=f?f.x-f.len:1e9;if(g>bg){bg=g;best=i}}
+  const f=lanes[best][0],v=f?Math.min(27,f.v+1):27;
+  if(bg<3+v*1.0)return false;
+  const c=makeCar(0,best,v);c.t0=t;lanes[best].unshift(c);return true;
+}
+function reset(){
+  plan();lanes=[];for(let i=0;i<MAXL;i++)lanes.push([]);
+  t=PER[P.per].start*3600;cred0=0;entryQ=0;outLog=[];trips=[];ttHist=[];sampleT=0;
+  const fac=P.dem*factor(t);
+  for(let i=0;i<MAXL;i++){let s=30+Math.random()*30;while(s<L-30){const n=countAt(s);
+    if(i<n&&laneEnd(i,s)-s>80){const c=makeCar(s,i,25);c.v0e=v0eff(c);lanes[i].push(c)}
+    const per=Math.max(Q(s)*fac/Math.max(n,1),200)/3600;s+=Math.max(25/per,9)*(0.75+0.5*Math.random())}}
+  resetST();renderCurves();
+}
+function step(){
+  t+=DT;const fac=P.dem*factor(t);
+  for(let i=0;i<MAXL;i++){const arr=lanes[i];for(let k=0;k<arr.length;k++){const c=arr[k];c.v0e=v0eff(c);c.acc=accIn(c,i,arr[k+1])}}
+  for(let i=0;i<MAXL;i++){for(const c of lanes[i].slice()){c.cool-=DT;if(c.cool<=0){c.cool=0.7+Math.random()*0.6;tryLC(c)}}}
+  for(let i=0;i<MAXL;i++){const arr=lanes[i];
+    for(const c of arr){let a=c.acc;
+      if(!c.smooth&&P.noise>0){c.noise=c.noise*0.96+0.28*gauss()*P.noise*0.5;a+=c.noise}
+      if(c.brakeT>0){c.brakeT-=DT;a=Math.min(a,-3.5)}
+      a=Math.max(a,-9);const nv=Math.max(0,c.v+a*DT);c.x+=(c.v+nv)/2*DT;c.v=nv}
+    for(let k=arr.length-2;k>=0;k--){const ld=arr[k+1],lim=ld.x-ld.len-0.3;if(arr[k].x>lim){arr[k].x=lim;arr[k].v=Math.min(arr[k].v,ld.v)}}}
+  for(let i=0;i<MAXL;i++){const arr=lanes[i],keep=[];
+    for(const c of arr){
+      if(c.x>=L){outLog.push(t);if(c.t0>=0)trips.push([t,t-c.t0]);continue}
+      if(c.exit>=0){const r=RAMPS[c.exit];if(c.x>=r.s){const nb=countAt(r.s-5),opt=countAt(r.s+5)<nb?1:0;if(c.lane>=nb-r.lanes-opt)continue;c.exit=-1}}
+      keep.push(c)}
+    lanes[i]=keep}
+  for(let i=MAXL-1;i>0;i--){const arr=lanes[i];for(let k=arr.length-1;k>=0;k--){const c=arr[k];if(!exists(i,c.x)){arr.splice(k,1);const tj=lanes[i-1];tj.splice(lb(tj,c.x),0,c);c.lane=i-1;c.v=Math.min(c.v,8)}}}
+  cred0+=q0*fac*DT/3600;while(cred0>=1){entryQ++;cred0--}
+  for(let n=0;n<3&&entryQ>0;n++){if(tryEnter())entryQ--;else break}
+  for(const r of RAMPS){if(r.on>0){r.cred+=r.on*fac*DT/3600;while(r.cred>=1){r.q++;r.cred--}if(r.q>0&&tryMerge(r))r.q--}}
+  sampleT+=DT;if(sampleT>=10){sampleT=0;sample()}
+}
+
+// ---------- colours ----------
+const STOPS=[[0,[122,13,13]],[12,[215,48,31]],[25,[242,142,43]],[40,[242,213,65]],[55,[58,163,87]]];
+function spdCol(mph){if(mph>=55)return'rgb(58,163,87)';for(let k=1;k<STOPS.length;k++){const[a,ca]=STOPS[k-1],[b,cb]=STOPS[k];if(mph<=b){const f=(mph-a)/(b-a);return`rgb(${ca.map((v,j)=>Math.round(v+(cb[j]-v)*f)).join(',')})`}}return'rgb(58,163,87)'}
+const COLS=[];for(let m=0;m<=70;m++)COLS.push(spdCol(m));
+const colFor=v=>COLS[clamp(Math.round(v/MPH),0,70)];
+
+// ---------- sampling + space-time ----------
+const BIN=0.1,NBIN=Math.ceil(DISP/BIN);let snap={tt:0,sp:0};
+const st=$('st'),stx=st.getContext('2d');let buf=document.createElement('canvas'),bx=buf.getContext('2d'),tlab=[];
+const ST={l:96,r:10,t:10,b:26,cw:2},EMPTY='#262b2f';
+const dpr=()=>Math.min(window.devicePixelRatio||1,2);
+function resetST(){bx.fillStyle=EMPTY;bx.fillRect(0,0,buf.width,buf.height);tlab=[];drawST()}
+function sample(){
+  const sv=new Float64Array(NBIN),n=new Uint32Array(NBIN);
+  for(const arr of lanes)for(const c of arr){const b=clamp(Math.floor(disp(c.x)/BIN),0,NBIN-1);sv[b]+=c.v;n[b]++}
+  const lo=Math.min(disp(0),disp(L)),hi=Math.max(disp(0),disp(L));
+  let tt=0;for(let b=0;b<NBIN;b+=4){const m0=b*BIN,m1=Math.min((b+4)*BIN,DISP);const a=Math.max(m0,lo),z=Math.min(m1,hi);if(z<=a)continue;let s=0,m=0;for(let j=b;j<b+4&&j<NBIN;j++){s+=sv[j];m+=n[j]}tt+=(z-a)*MI/Math.max(m?s/m:28,1.5)}
+  trips=trips.filter(r=>r[0]>t-600);if(trips.length>=5){const s=trips.map(r=>r[1]).sort((a,b)=>a-b);tt=s[s.length>>1]}
+  snap={tt,sp:(hi-lo)/(tt/3600)};ttHist.push([t,tt]);while(ttHist.length&&ttHist[0][0]<t-5400)ttHist.shift();
+  const W=buf.width,H=buf.height,cw=Math.round(ST.cw*dpr());
+  bx.drawImage(buf,-cw,0);bx.fillStyle=EMPTY;bx.fillRect(W-cw,0,cw,H);
+  for(let b=0;b<NBIN;b++){if(!n[b])continue;const y0=H-(b+1)/NBIN*H;bx.fillStyle=colFor(sv[b]/n[b]);bx.fillRect(W-cw,Math.floor(y0),cw,Math.ceil(H/NBIN)+1)}
+  tlab.forEach(l=>l.x-=cw);tlab=tlab.filter(l=>l.x>-40);
+  if(Math.floor(t/60)%10===0&&Math.floor((t-10)/60)%10!==0)tlab.push({x:W-cw,s:fmt(t)});
+  drawST();drawSpark();stats();
+}
+function sizeST(){
+  const r=dpr(),W=Math.round(st.clientWidth*r),H=Math.round(st.clientHeight*r);st.width=W;st.height=H;
+  const pw=Math.max(10,W-Math.round((ST.l+ST.r)*r)),ph=Math.max(10,H-Math.round((ST.t+ST.b)*r));
+  const nb=document.createElement('canvas');nb.width=pw;nb.height=ph;const nx=nb.getContext('2d');nx.fillStyle=EMPTY;nx.fillRect(0,0,pw,ph);
+  if(buf.width>1)nx.drawImage(buf,pw-buf.width,0,buf.width,ph);
+  const sh=pw-buf.width;tlab.forEach(l=>l.x+=sh);buf=nb;bx=nx;drawST();
+}
+function drawST(){
+  if(!G)return;const r=dpr(),W=st.width,H=st.height,x0=ST.l*r,y0=ST.t*r,ph=buf.height,pw=buf.width;
+  stx.fillStyle='#1d2124';stx.fillRect(0,0,W,H);stx.drawImage(buf,x0,y0);
+  stx.font=`${13*r}px Overpass,sans-serif`;stx.textBaseline='middle';
+  const yOf=mi=>y0+ph-mi/DISP*ph;
+  for(const[nb,nm,lv]of LABELS){if(lv<2&&H/r<480)continue;const y=yOf(dispNB(nb));stx.fillStyle='#c9d1cc';stx.textAlign='right';stx.fillText(nm,x0-8*r,clamp(y,y0+6*r,y0+ph-6*r));stx.fillStyle='rgba(255,255,255,.16)';stx.fillRect(x0,y,pw,1)}
+  if(P.curves){stx.fillStyle='rgba(242,194,48,.8)';for(const c of CURV){const ya=yOf(c.a),yb=yOf(c.b);stx.fillRect(x0-5*r,yb,3*r,ya-yb)}}
+  stx.textAlign='center';stx.textBaseline='top';stx.fillStyle='#c9d1cc';
+  for(const l of tlab){const x=x0+l.x;if(x<x0+20*r)continue;stx.fillRect(x,y0+ph,1,5*r);stx.fillText(l.s,x,y0+ph+7*r)}
+  stx.textAlign='left';const dl=P.dir==='N'?'Traffic flows up ↑':'Traffic flows down ↓',dw=stx.measureText(dl).width;
+  stx.fillStyle='rgba(20,23,25,.8)';stx.fillRect(x0+4*r,y0+4*r,dw+10*r,20*r);stx.fillStyle='#fff';stx.fillText(dl,x0+9*r,y0+8*r);
+}
+const roST=new ResizeObserver(sizeST);roST.observe(st);
+
+// ---------- road strip + zoom ----------
+const sc=$('strip'),sx=sc.getContext('2d'),zm=$('zoom'),zx=zm.getContext('2d');
+const laneY=(i,top,lh)=>P.dir==='N'?top+i*lh:top+(MAXL-1-i)*lh;
+function dispLanes(){return LSEG.map(([s0,s1,n])=>{const a=disp(s0),b=disp(s1);return[Math.min(a,b),Math.max(a,b),n]})}
+function drawRoad(ctx,W,top,lh,miA,miB,pad,detail){
+  const xOf=mi=>pad+(mi-miA)/(miB-miA)*(W-2*pad);
+  for(const[a,b,n]of dispLanes()){const A=Math.max(a,miA),B=Math.min(b,miB);if(B<=A)continue;
+    for(let i=0;i<n;i++){ctx.fillStyle='#0f1214';ctx.fillRect(xOf(A),laneY(i,top,lh),xOf(B)-xOf(A)+0.6,lh)}
+    for(let i=1;i<n;i++){const y=P.dir==='N'?laneY(i,top,lh):laneY(i-1,top,lh);
+      if(detail){ctx.setLineDash([9,13]);ctx.strokeStyle='rgba(255,255,255,.45)';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(xOf(A),y);ctx.lineTo(xOf(B),y);ctx.stroke();ctx.setLineDash([])}else{ctx.fillStyle='rgba(255,255,255,.18)';ctx.fillRect(xOf(A),y,xOf(B)-xOf(A),1)}}}
+  if(P.curves)CURV.forEach((c,k)=>{const A=Math.max(c.a,miA),B=Math.min(c.b,miB);if(B<=A)return;
+    ctx.strokeStyle='#f2c230';ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(xOf(A),top-3);ctx.lineTo(xOf(A),top-7);ctx.lineTo(xOf(B),top-7);ctx.lineTo(xOf(B),top-3);ctx.stroke();
+    if(detail){ctx.fillStyle='#f2c230';ctx.font='700 12px Overpass,sans-serif';ctx.textAlign='center';ctx.textBaseline='bottom';ctx.fillText(`${c.name}, ${c.R} ft`,clamp((xOf(A)+xOf(B))/2,90,W-90),top-9)}});
+  return xOf;
+}
+function drawStrip(){
+  const r=dpr(),W=sc.clientWidth,lh=clamp(W/130,6,10),top=22,h=top+lh*MAXL+50,pad=W<520?20:40;
+  if(sc.width!==Math.round(W*r)||sc.height!==Math.round(h*r)){sc.width=Math.round(W*r);sc.height=Math.round(h*r);sc.style.height=h+'px'}
+  const ctx=sx;ctx.setTransform(r,0,0,r,0,0);ctx.clearRect(0,0,W,h);
+  const xOf=drawRoad(ctx,W,top,lh,0,DISP,pad,false);
+  for(let i=0;i<MAXL;i++)for(const c of lanes[i]){ctx.fillStyle=colFor(c.v);ctx.fillRect(xOf(disp(c.x))-1,laneY(i,top,lh)+1,2,lh-2)}
+  const by=top+lh*MAXL;
+  for(const rp of RAMPS){const x=xOf(rp.disp);ctx.fillStyle=rp.type==='on'?'rgba(255,255,255,.75)':'rgba(255,255,255,.4)';ctx.fillRect(x,by+2,1,rp.type==='on'?9:5);
+    if(rp.q>2){ctx.fillStyle='#e8452c';ctx.fillRect(x-2,by+12,4,Math.min(rp.q,50)*0.3)}}
+  const lv=W<520?3:W<900?2:1,labs=LABELS.filter(l=>l[2]>=lv);
+  ctx.textBaseline='top';ctx.font='12px Overpass,sans-serif';ctx.fillStyle='#d5dcd8';
+  labs.forEach(([nb,nm],k)=>{ctx.textAlign=k===0?'left':k===labs.length-1?'right':'center';ctx.fillText(nm,clamp(xOf(dispNB(nb)),4,W-4),by+30)});
+  const ex=xOf(disp(0));if(entryQ>2){ctx.fillStyle='#e8452c';ctx.fillRect(ex-2,by+12,4,Math.min(entryQ,200)*0.08)}
+  ctx.fillStyle='#fff';ctx.font='700 13px Overpass,sans-serif';ctx.textAlign='right';ctx.textBaseline='bottom';
+  ctx.fillText(P.dir==='N'?'Northbound →':'← Southbound',W-4,13);
+  const za=xOf(zc-0.25),zb=xOf(zc+0.25);ctx.strokeStyle='#f2c230';ctx.lineWidth=2;ctx.strokeRect(za,top-2,zb-za,lh*MAXL+4);
+  sc._pad=pad;sc._W=W;
+}
+function drawZoom(){
+  const r=dpr(),W=zm.clientWidth,lh=W<520?13:16,top=36,h=top+lh*MAXL+34;
+  if(zm.width!==Math.round(W*r)||zm.height!==Math.round(h*r)){zm.width=Math.round(W*r);zm.height=Math.round(h*r);zm.style.height=h+'px'}
+  const ctx=zx;ctx.setTransform(r,0,0,r,0,0);ctx.clearRect(0,0,W,h);
+  const a=zc-0.25,b=zc+0.25,pad=8,xOf=drawRoad(ctx,W,top,lh,a,b,pad,true),ppm=(W-2*pad)/(0.5*MI),fwd=P.dir==='N'?1:-1;
+  for(let i=0;i<MAXL;i++)for(const c of lanes[i]){const mi=disp(c.x);if(mi<a-0.02||mi>b+0.02)continue;
+    const x=xOf(mi),len=c.len*ppm,y=laneY(i,top,lh),x1=fwd>0?x-len:x;
+    ctx.fillStyle=colFor(c.v);ctx.fillRect(x1,y+3,Math.max(len,2),lh-6);
+    if(c.smooth){ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(x1+len/2,y+lh/2,2.2,0,7);ctx.fill()}}
+  ctx.font='12px Overpass,sans-serif';ctx.textBaseline='top';const ry=top+lh*MAXL;
+  for(const rp of RAMPS){if(rp.disp<a||rp.disp>b)continue;const x=xOf(rp.disp);ctx.fillStyle='rgba(255,255,255,.7)';ctx.fillRect(x,ry+2,1,6);ctx.textAlign='center';
+    ctx.fillText((rp.type==='on'?(W<520?'↗ ':'↗ from '):(W<520?'↘ ':'↘ to '))+rp.name+(rp.q>2?` · ${rp.q} waiting`:''),clamp(x,80,W-80),ry+10)}
+  const sb=500*FT*ppm;ctx.fillStyle='#d5dcd8';ctx.fillRect(W-pad-sb,ry+28,sb,2);ctx.textAlign='right';ctx.textBaseline='middle';ctx.fillText('500 ft',W-pad-sb-6,ry+29);
+  ctx.textAlign='left';ctx.textBaseline='bottom';ctx.fillStyle='#fff';ctx.font='700 13px Overpass,sans-serif';ctx.fillText(`Close-up near ${nearName(zc)}`,pad,14);
+}
+const nearName=mi=>{let best='',bd=1e9;for(const[nb,nm]of LABELS){const d=Math.abs(dispNB(nb)-mi);if(d<bd){bd=d;best=nm}}return best};
+sc.addEventListener('click',e=>{const rc=sc.getBoundingClientRect(),x=e.clientX-rc.left,pad=sc._pad||40,W=sc._W||rc.width;zc=clamp((x-pad)/(W-2*pad)*DISP,0.25,DISP-0.25)});
+
+// ---------- stats + sparkline ----------
+const fmt=s=>{let h=Math.floor(s/3600)%24,m=Math.floor(s/60)%60;const ap=h>=12?'PM':'AM';h=h%12||12;return`${h}:${String(m).padStart(2,'0')} ${ap}`};
+const mmss=s=>`${Math.floor(s/60)}:${String(Math.round(s%60)%60).padStart(2,'0')}`;
+function stats(){
+  $('fTT').textContent=mmss(snap.tt);$('fSp').textContent=Math.round(snap.sp)+' mph';
+  while(outLog.length&&outLog[0]<t-300)outLog.shift();$('fQ').textContent=Math.round(outLog.length*12).toLocaleString();
+  $('fW').textContent=Math.round(entryQ+RAMPS.reduce((s,i)=>s+i.q,0)).toLocaleString();
+}
+const sp=$('spark'),spx=sp.getContext('2d');
+function drawSpark(){
+  const r=dpr(),W=sp.clientWidth,H=sp.clientHeight;sp.width=W*r;sp.height=H*r;spx.setTransform(r,0,0,r,0,0);
+  const ink=getComputedStyle(document.body).color;spx.clearRect(0,0,W,H);if(ttHist.length<2)return;
+  const free=L/MI/62*60,mx=Math.max(free*2.2,...ttHist.map(h=>h[1]/60)),t0=t-5400,xo=v=>(v-t0)/5400*(W-56),yo=m=>H-6-(m/mx)*(H-14);
+  spx.strokeStyle=ink;spx.globalAlpha=.3;spx.setLineDash([3,4]);spx.beginPath();spx.moveTo(0,yo(free));spx.lineTo(W-56,yo(free));spx.stroke();spx.setLineDash([]);spx.globalAlpha=1;
+  spx.fillStyle=ink;spx.font='12px Overpass,sans-serif';spx.textBaseline='middle';spx.textAlign='left';spx.fillText('free flow',2,yo(free)-8);
+  spx.strokeStyle='#00663f';spx.lineWidth=2.5;spx.beginPath();ttHist.forEach((h,k)=>{const x=xo(h[0]),y=yo(h[1]/60);k?spx.lineTo(x,y):spx.moveTo(x,y)});spx.stroke();
+  const last=ttHist[ttHist.length-1];spx.fillStyle='#00663f';spx.beginPath();spx.arc(xo(last[0]),yo(last[1]/60),3.5,0,7);spx.fill();
+  spx.fillStyle=ink;spx.font='700 14px Overpass,sans-serif';spx.fillText(mmss(last[1]),W-50,yo(last[1]/60));
+}
+
+// ---------- loop ----------
+let lastF=performance.now(),acc=0;
+function frame(now){
+  const dt=Math.min(0.1,(now-lastF)/1000);lastF=now;
+  if(running){acc+=dt*P.speed;let n=0;while(acc>=DT&&n<160){step();acc-=DT;n++}if(n>=160)acc=0}
+  $('clock').textContent=fmt(t);drawStrip();drawZoom();requestAnimationFrame(frame);
+}
+
+// ---------- controls ----------
+function seg(id,cb){const el=$(id);el.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;el.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b));cb(b.dataset.v)})}
+function setSeg(id,v){$(id).querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x.dataset.v===String(v)))}
+seg('spd',v=>P.speed=+v);seg('dir',v=>{P.dir=v;reset()});seg('per',v=>{P.per=v;reset()});seg('day',v=>{P.day=v;plan()});
+$('play').onclick=()=>{running=!running;$('play').textContent=running?'Pause':'Play'};$('reset').onclick=reset;
+const R=[['dem',v=>{P.dem=v/100;return v+'%'}],['var',v=>{P.variety=v;return v.toFixed(1)}],['noi',v=>{P.noise=v;return v.toFixed(1)}],['trk',v=>{P.truck=v/100;return v+'%'}],['smo',v=>{P.smooth=v/100;return v+'%'}],['lat',v=>{P.alat=v;if(CURV)renderCurves();return(v/9.81).toFixed(2)+' g'}]];
+const RF={};R.forEach(([id,f])=>{RF[id]=f;const el=$(id),o=$(id+'O');const up=()=>o.textContent=f(+el.value);el.addEventListener('input',up);up()});
+function setR(id,v){$(id).value=v;$(id+'O').textContent=RF[id](+v)}
+$('crv').onchange=e=>{P.curves=e.target.checked;drawST()};
+$('tap').onclick=()=>{let best=null,bd=1e9;for(const arr of lanes)for(const c of arr){const d=Math.abs(disp(c.x)-zc);if(d<bd&&c.v>10){bd=d;best=c}}if(best)best.brakeT=4};
+const cspd=R=>Math.round(Math.sqrt(P.alat*R*FT)/MPH)+' mph';
+function renderCurves(){
+  const rows=CURV.map((c,k)=>({c,k})).sort((x,y)=>x.c.a-y.c.a);
+  $('ctab').tBodies[0].innerHTML=rows.map(({c,k},i)=>`<tr><td>${i+1}</td><td>${c.name}</td><td class="n">${((c.a+c.b)/2).toFixed(1)}</td><td class="n"><input type="number" min="200" max="10000" step="25" value="${c.R}" data-k="${k}" aria-label="Radius of curve ${i+1} in feet"></td><td class="n" id="cs${k}">${cspd(c.R)}</td></tr>`).join('');
+}
+$('ctab').addEventListener('input',e=>{const k=+e.target.dataset.k,v=+e.target.value;if(!(v>=200))return;CURV[k].R=v;G.curves[k][2]=v;$('cs'+k).textContent=cspd(v)});
+const PRE=[
+  {t:'Weekday PM, Nakoma to Wurzbach',d:'Northbound, the road narrows to 3 lanes past I-410, then two I-410 ramps add lanes that the Nakoma and Wurzbach exits take away, on a 1,100 ft curve.',s:{dir:'N',per:'pm'},z:7.9},
+  {t:'Same rush, curves switched off',d:'Same traffic and weaving, but drivers ignore geometry. Compare the trip-time line.',s:{dir:'N',per:'pm',curves:false},z:7.9},
+  {t:'Weekday PM, downtown S-curves',d:'Northbound out of downtown: 811–954 ft curves, then the drop to 3 lanes at St. Mary\'s.',s:{dir:'N',per:'pm'},z:1.0},
+  {t:'Weekday AM, southbound from 1604',d:'The Loop 1604 connectors add three lanes in two places, and two of them end at exits. The known morning backup runs from 1604 to Wurzbach.',s:{dir:'S',per:'am'},z:11.6},
+  {t:'Identical, attentive drivers',d:'No variety and no wobble on the same evening. How much of the delay is human variability?',s:{dir:'N',per:'pm',variety:0,noise:0},z:7.9},
+  {t:'One in five drivers smooths it out',d:'20% steady cruise-control followers, the idea behind the I-24 CIRCLES field test near Nashville.',s:{dir:'N',per:'pm',smooth:20},z:7.9}];
+$('presets').innerHTML=PRE.map((p,k)=>`<button class="pre" data-k="${k}"><i>${k+1}</i><b>${p.t}</b><span>${p.d}</span></button>`).join('');
+$('presets').addEventListener('click',e=>{const b=e.target.closest('.pre');if(!b)return;const pr=PRE[+b.dataset.k],s=pr.s;
+  P.dir=s.dir;P.per=s.per;P.day='wk';setSeg('dir',s.dir);setSeg('per',s.per);setSeg('day','wk');setR('var',s.variety??1);setR('noi',s.noise??0.5);setR('smo',s.smooth??0);setR('trk',6);setR('dem',100);
+  P.curves=s.curves??true;$('crv').checked=P.curves;zc=pr.z;reset();running=true;$('play').textContent='Pause';document.querySelector('.road').scrollIntoView({behavior:'smooth'})});
+reset();sizeST();requestAnimationFrame(frame);
+}
+</script>
+</body>
+</html>

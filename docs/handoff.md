@@ -1,0 +1,273 @@
+# Remember the Merge: San Antonio Traffic Modeler
+
+Handoff for moving the project into Claude Code, using the standard GitHub → Netlify setup.
+
+## 1. What it is
+
+A browser-based, car-by-car (microscopic) traffic simulation of **US 281 (McAllister Freeway) from I-35 to Loop 1604** in San Antonio, built on the corridor's real lane and ramp layout. Every vehicle is its own agent with its own desired speed, following gap, acceleration, braking, politeness and comfort in curves. It shows:
+
+- a live strip of every lane with each car colored by speed
+- a zoomable half-mile close-up
+- a space-time diagram (speed by location over time) showing stop-and-go waves moving backward
+- live stats: trip time, average speed, throughput, vehicles waiting at entrances
+- controls for direction, day type, time of day, demand, driver mix, trucks, cruise-control share and curve behavior
+- one-click experiment presets
+
+The name puns on "Remember the Alamo". Proposed Netlify site name: `remember-the-merge`, with `rememberthemerge` or `remember-the-merge-satx` as fallbacks.
+
+Current version is also live as a private Claude artifact: https://claude.ai/artifact/XfyokRffZgNpYJU9JEzDdT
+
+## 2. Files
+
+| File | Purpose |
+|---|---|
+| `index.html` | The entire app: HTML, CSS and JS in one file. No dependencies except the Google Fonts Overpass stylesheet. No build step. |
+| `remember-the-merge-handoff.md` | This document |
+
+### Suggested repo layout
+
+```
+remember-the-merge/
+├── index.html          # the app (deploy root)
+├── README.md           # short public description + OSM attribution
+├── netlify.toml        # optional; see §8
+├── data/               # future: corridor JSON files split out of index.html
+│   └── us281.json
+└── tools/
+    └── extract_osm.js  # future: the Overpass extraction from §6, as a script
+```
+
+## 3. Deploy (Netlify)
+
+- Static site, publish directory `/` (or wherever `index.html` sits). No build command.
+- Optional `netlify.toml`:
+
+```toml
+[build]
+  publish = "."
+
+[[headers]]
+  for = "/*"
+  [headers.values]
+    X-Content-Type-Options = "nosniff"
+    Referrer-Policy = "strict-origin-when-cross-origin"
+```
+
+- **Attribution is required** under OpenStreetMap's ODbL license: keep "© OpenStreetMap contributors" with a link to https://www.openstreetmap.org/copyright visible on the page. It's already in the sources line at the bottom of `index.html`.
+- Custom domain later: point a Gandi domain at the Netlify site.
+
+## 4. Model
+
+### Car following: Intelligent Driver Model (IDM; Treiber, Hennecke & Helbing 2000)
+
+`a = a_max · [1 − (v/v0)^4 − (s*/s)^2]`, where `s* = s0 + v·T + v·Δv / (2√(a·b))`
+
+Per-driver parameters (σ scaled by the "Variety" slider, `vr`):
+
+| Param | Cars | Trucks | Smooth (cruise control) |
+|---|---|---|---|
+| Desired-speed factor `f` × limit | 1.07 ± 0.06·vr (0.85–1.3) | capped at 63 mph | same as cars |
+| Time gap `T` (s) | 1.2 ± 0.3·vr (0.7–2.4) | +0.4 | 1.3 |
+| Max accel `a` (m/s²) | 1.0 ± 0.3·vr | 0.6 | 1.1 |
+| Comfortable decel `b` (m/s²) | 1.6 ± 0.3·vr | 1.3 | car value |
+| Length (m) | 4.8 | 16 | 4.8 |
+| Min gap `s0` (m) | 2 | 2 | 2 |
+| Curve-comfort multiplier `lat` | 1 ± 0.18·vr | | |
+| MOBIL politeness `p` | 0.25 ± 0.2·vr | | |
+
+- **Inattention noise:** an Ornstein–Uhlenbeck acceleration wobble, `n ← 0.96n + 0.28·N(0,1)·noise·0.5`, applied to non-smooth drivers.
+- **Time step:** 0.25 s. Ballistic update with overlap clamping, front to back, in each lane.
+
+### Lane changes: MOBIL (Kesting, Treiber & Helbing 2007)
+
+- Incentive: `Δa_self + p·(Δa_newFollower + Δa_oldFollower) > 0.2 − bias`
+- Safety: new follower's deceleration must stay above −4 m/s² (−6 when urgent)
+- Lanes are indexed from the median: **0 = leftmost**, and the rightmost lane is `countAt(s) − 1`. Lanes are added and dropped **on the right**.
+- **Exiting drivers:** from 2,000 m before the exit, a bias toward moving right ramps from 0.4 to 3.0, and they won't move left.
+- **Lane ending ahead:** within 900 m, a bias toward moving left ramps from 0.4 to 3.4, and drivers won't move into a lane that is about to end.
+- **Discretionary changes:** small keep-right bias (0.1), and a −0.1 bias against moving left.
+- Each driver re-evaluates every 0.7–1.3 s, with a 3–5 s cooldown after a change.
+
+### Curves
+
+- Curve speed `v_c = √(a_lat · lat_driver · R)`. Default `a_lat` = 2.2 m/s² (0.22 g, slider range 1.0–3.5).
+- Anticipation: within 700 m of a curve, `v0 ≤ √(v_c² + 1.6·d)`.
+
+### Ramps
+
+- **Merging:** cars insert into the rightmost lane, two right lanes for 2-lane ramps. If the ramp adds a lane, the zone is [s+5, s+200] m; otherwise [s+30, s+280] m. The car takes the largest gap that meets the minimum front and back gaps and the follower-braking limit.
+- **Forced (zipper) merge:** when a ramp queue is over 8 vehicles, gap requirements drop 40% and the allowed follower braking rises to −6 m/s².
+- **Exiting:** each car gets its exit at entry by sampling each downstream exit's `pOff`. A car exits if it reaches the ramp in the ramp's lanes, or in the adjacent lane when that ramp drops a lane. Otherwise it misses the exit and continues. Exiting cars slow toward 24 m/s over the last 200 m.
+- **Entry at the upstream end:** a Poisson stream at the boundary flow, inserted into the lane with the biggest gap, with a queue when there is no room.
+
+### Demand
+
+```
+hourly flow (veh/h) = AADT(location) × K × D × weekday × demandSlider × peakShape(t)
+K: AM 0.062, midday 0.05, PM 0.07
+D: 0.56 (midday 0.5)
+weekday: 1.10 (or 1.0 for "average day")
+peakShape: 0.7 + 0.3·exp(−((t − peak) / 3000 s)²)    AM peak 7:45, PM peak 5:15, midday flat
+```
+
+### Ramp volume solver (in `plan()`)
+
+1. Each interchange gets a base exchange: 6% of mainline flow per ramp, 12% for freeway connectors (I-410, Loop 1604, I-35).
+2. Between consecutive count stations, the gap between the target mainline flow and the running flow is added to on-ramps (if the target is higher) or off-ramps (if lower). Freeway connectors take 3× weight.
+3. On-ramp caps: 1,000 veh/h for local ramps, 1,700 veh/h per lane for freeway connectors.
+4. `pOff = off / upstream flow`, capped at 0.85.
+
+## 5. Corridor data
+
+All positions are **meters along each direction's mainline chain** from the OSM extraction in §6. The northbound chain starts at the south end of the I-37 overlap. The southbound chain starts north of Sonterra/Redland.
+
+- Northbound domain: 2112 → 22202 (I-35 to the Loop 1604 exit), 20.09 km / 12.48 mi
+- Southbound domain: 1700 → 23322 (just past the Loop 1604 exit to the I-35 North exit), 21.62 km
+- **Converting between directions:** `nb ≈ 25640 − sb` (geographic nearest-point match; error under about 30 m)
+- **Display axis:** miles from I-35 = `(nb − 2112) / 1609.34`, total 13.59 mi
+
+### Northbound
+
+```js
+lanes: [[2112,2476,3],[2476,2589,4],[2589,2656,3],[2656,3907,4],[3907,6381,3],[6381,8862,4],[8862,8996,5],[8996,10462,4],[10462,11287,5],[11287,11748,4],[11748,13425,3],[13425,13735,4],[13735,14116,5],[14116,15268,4],[15268,15891,5],[15891,17753,4],[17753,18169,5],[18169,18838,4],[18838,19216,5],[19216,21077,4],[21077,21298,5],[21298,22202,4]]
+speed (mph): [[2112,6825,60],[6825,22202,65]]
+ramps [pos, type, lanes, name, isFreewayConnector]:
+ [2476,'on',1,'I-35'],[2656,'on',1,'I-35'],[3286,'on',1,'Josephine'],[3907,'off',1,"St. Mary's"],[5035,'on',1,"St. Mary's"],
+ [5631,'off',1,'Hildebrand'],[6381,'on',1,'Hildebrand'],[8563,'off',1,'Basse East'],[8996,'off',1,'West Basse'],
+ [9748,'off',1,'Jones-Maltsberger'],[10462,'on',2,'Basse / J-M'],[11287,'off',2,'I-410',1],[11748,'off',2,'Airport Blvd'],
+ [12199,'off',1,'Airport'],[12596,'off',1,'Isom'],[13425,'on',1,'from I-410',1],[13735,'on',1,'from I-410',1],
+ [14116,'off',1,'Nakoma'],[14486,'on',1,'Isom / Nakoma'],[15268,'on',1,'Nakoma'],[15891,'off',1,'Wurzbach'],
+ [16973,'off',1,'Bitters'],[17753,'on',1,'Wurzbach'],[18169,'off',1,'Oak Shadows'],[18838,'on',1,'Bitters'],
+ [19216,'off',1,'Brook Hollow'],[19893,'off',1,'Thousand Oaks'],[21077,'on',1,'Brook Hollow'],[21298,'off',1,'Donella'],
+ [21965,'off',1,'Frontage Rd']
+curves [start, end, minRadiusFt, name]:
+ [2112,2250,954,'Pearl'],[2275,2725,857,'Pearl / Broadway'],[2725,3400,811,'Josephine S-curve'],[3400,4125,895,"St. Mary's"],
+ [4125,4600,1779,'Brackenridge golf course'],[4600,5325,1229,'Brackenridge golf course'],[5525,6450,924,'Zoo / Hildebrand'],
+ [6975,7525,2432,'Olmos Dam'],[9350,9825,1160,'Basse / Quarry'],[11175,11800,1419,'I-410 interchange'],
+ [14525,15175,1114,'Nakoma to Wurzbach']
+```
+
+### Southbound
+
+```js
+lanes: [[1700,2305,3],[2305,2614,4],[2614,3773,3],[3773,4529,5],[4529,5557,4],[5557,6279,5],[6279,8785,4],[8785,10384,5],[10384,11743,4],[11743,12933,3],[12933,13329,4],[13329,14439,3],[14439,14622,4],[14622,14929,5],[14929,19302,4],[19302,21740,3],[21740,22926,4],[22926,23322,3]]
+speed (mph): [[1700,18841,65],[18841,23322,60]]
+ramps:
+ [2305,'on',1,'Loop 1604',1],[2614,'off',1,'Donella'],[3773,'on',2,'Loop 1604',1],[4330,'on',1,'Thousand Oaks'],
+ [4529,'off',1,'Brook Hollow'],[5557,'on',1,'Brook Hollow'],[6279,'off',1,'Bitters'],[7263,'on',1,'Bitters'],
+ [7683,'off',1,'Wurzbach / Nakoma'],[8785,'on',1,'Wurzbach'],[9946,'on',1,'Nakoma'],[10384,'off',2,'San Pedro'],
+ [10872,'off',1,'Isom'],[11743,'off',2,'I-410',1],[12298,'off',1,'Airport'],[12933,'on',1,'Airport'],[13329,'off',1,'Sunset'],
+ [14439,'on',1,'from I-410',1],[14622,'on',1,'from I-410',1],[14929,'off',2,'Jones-Maltsberger'],[15930,'on',1,'Basse'],
+ [16786,'on',1,'Jones-Maltsberger'],[17301,'on',1,'Basse'],[19302,'off',1,'Hildebrand'],[20141,'on',1,'Hildebrand'],
+ [20703,'off',1,"St. Mary's"],[21740,'on',1,"St. Mary's"],[22396,'off',1,'Josephine'],[22926,'off',1,'I-35 South',1]
+curves:
+ [10475,11150,1108,'Wurzbach to Nakoma'],[13875,14475,1313,'I-410 interchange'],[15825,16300,1175,'Quarry / Basse'],
+ [18125,18675,2604,'Olmos Dam'],[19175,20150,859,'Hildebrand / Zoo'],[20325,21075,1426,'Brackenridge golf course'],
+ [21050,21525,1772,'Brackenridge golf course'],[21525,22275,860,"St. Mary's"],[22300,22950,741,'Josephine S-curve'],
+ [23050,23322,868,'Pearl']
+```
+
+Two cleanups were applied to the raw OSM southbound lanes: a 36 m 6-lane blip at 9946 and an 89 m 5-lane blip at 16786 were merged into the surrounding segments.
+
+### Traffic counts (2022 TxDOT AADT, both directions) at northbound chain positions
+
+```js
+[[2112,80000],   // ESTIMATE: I-37 traffic continuing north past I-35 (not a count)
+ [2900,129380],  // N of I-35
+ [5400,138119],  // S of Hildebrand
+ [6700,139941],  // N of Hildebrand
+ [9100,120476],  // N of Basse
+ [10300,121661], // S of Sunset
+ [11500,98867],  // S of Loop 410
+ [13000,85176],  // N of Loop 410 (inside the 3-lane section; likely mainline-only between connectors)
+ [13950,176296], // S of Nakoma (after both I-410 connectors merge)
+ [19000,155645], // S of Brook Hollow
+ [21900,158128], // S of Loop 1604
+ [23900,92059]]  // S of Redland, mainline only (traffic north of 1604)
+```
+
+The station positions are my placement from the station descriptions, not surveyed coordinates.
+
+Other counts, for reference (2002 / 2012 / 2017 / 2019 / 2021 / 2022):
+
+- N of Hildebrand: 135k / 155k / 169k / 170k / 136k / 140k
+- S of Nakoma: 158k / 189k / 190k / 195k / 116k / 176k
+- S of Loop 1604: 111k / 114k / 102k / 107k / 101k / 158k (+39% after the 2022 US 281 expansion)
+
+TxDOT moved several count stations in 2021, so some series break there.
+
+## 6. How the geometry was extracted (reproducible)
+
+Overpass query, run through the `maps.mail.ru` Overpass mirror because overpass-api.de returned 406/502 that day:
+
+```
+[out:json][timeout:90];
+way["highway"="motorway"]["ref"~"US 281"](29.42,-98.53,29.63,-98.44)->.m;
+node(w.m)->.mn;
+way(bn.mn)["highway"="motorway_link"]->.l;
+(.m;.l;);
+out body geom;
+```
+
+Processing steps (JS ran in the browser; port to `tools/extract_osm.js`):
+
+1. Split ways into mainline (`highway=motorway`) and links (`motorway_link`).
+2. **Build chains:** find head ways (first node isn't any other mainline way's last node), then follow `lastNode → firstNode`. This gives exactly 2 chains: northbound (107 ways, 15.94 mi) and southbound (98 ways, 15.95 mi).
+3. **Distances:** cumulative haversine along each chain.
+4. **Lanes and speed:** merge consecutive ways with the same `lanes` and `maxspeed` tags into segments.
+5. **Curvature:** resample every 25 m. The radius is the circumcircle of the points at s−100, s, s+100 m (local equirectangular projection at 29.5°N). Keep runs under 4,000 ft and record the minimum radius, then extend each run by 100 m on both sides. The model uses curves under about 2,700 ft.
+6. **Ramps:** a link whose first node lies on the chain is an exit (`off`) at that distance; one whose last node lies on it is an entrance (`on`). Names come from `destination:ref`, `destination` and `destination:street`; ramp lanes from the link's `lanes` tag.
+7. **Direction cross-reference:** for each southbound point every 250 m, find the nearest northbound point. Result: `nb ≈ 25640 − sb`.
+
+## 7. Calibration status and findings
+
+Results below are from single random runs; treat them as directional.
+
+- **Northbound, weekday PM:** the first breakdown happens at **Nakoma** around 4:45 PM and spreads to Wurzbach, Bitters and Brook Hollow by 5:15. Peak I-35 → 1604 trip time is about 28–30 minutes. Downtown (the I-35 connectors merging into a lane that drops at St. Mary's) is congested from about 4:30.
+  - **Cause:** past I-410 the road is 3 lanes for about a mile. Two I-410 connectors (13425, 13735) each add a lane, the Nakoma exit drops one about 380 m later, and the pattern repeats at Wurzbach, all on a curve of about 1,114 ft radius. This matches the observed weekday pattern, which was missed when the model assumed a plain 4-lane cross-section.
+- **Southbound, weekday AM:** backups start at the Loop 1604 connector merges and from Wurzbach/Nakoma south, plus around Hildebrand. This matches the known 1604 → Wurzbach morning backup.
+- **Curves on vs. off** (earlier version): about 2 minutes difference at the PM peak. Curves trigger waves but aren't the main source of delay; lane drops, weaving and volume dominate.
+- **Identical, attentive drivers** cut peak trip time by about 5 minutes (roughly 28 → 23) in the earlier version: the phantom-jam effect.
+- **Ramp queues** can grow into the hundreds, mostly on the I-410 connectors and the I-35 connectors. That means demand exceeds what the merge can absorb; on the real road it backs up onto I-410 or the frontage roads.
+- **Known IDM behavior:** speeds drop noticeably as flow approaches capacity, so free flow at moderate volume is around 58–62 mph.
+
+## 8. Known gaps and next steps (ordered roughly by value)
+
+1. **Calibrate against TxDOT TransGuide sensor data.** TransGuide covers the whole route. Compare observed speed contours for a typical weekday (Tue–Thu) with the space-time diagram and tune the K/D factors, ramp splits and the I-410 connector volumes.
+2. **Ramp-level counts.** Replace the station-gap solver with real ramp volumes if TxDOT or AAMPO publish them, or use turning-movement counts.
+3. **Split data out of `index.html`** into `data/us281.json` and load it with `fetch()`, so more corridors (I-10, Loop 410, Loop 1604, I-35) can be added. That would make it a true "San Antonio traffic modeler".
+4. **Script the OSM extraction** (§6) to generate corridor JSON automatically from a bounding box and `ref`.
+5. **Ramp storage limits:** cap the visible ramp queue at physical storage and show spillback as a separate counter.
+6. **Not modeled:** frontage roads, HOV lanes north of Evans, ramp metering, incidents, weather, lane-specific speed limits.
+7. **Reproducibility:** add a seeded RNG (the code currently uses `Math.random`), so A/B comparisons such as curves on/off run on identical demand.
+8. **Average several runs:** add a headless batch mode that runs N seeds and reports mean and spread of peak trip time.
+9. **State in the URL:** encode settings in `location.hash` so a specific scenario can be shared by link.
+10. **Performance:** fine at about 4,000 cars. For multiple corridors, move the simulation into a Web Worker.
+
+## 9. Code map (`index.html` script)
+
+| Function | Role |
+|---|---|
+| `GEO`, `STN`, `LABELS`, `PER`, `P` | Corridor data, count stations, axis labels, time periods, live parameters |
+| `plan()` | Builds per-direction lanes, speed limits, ramps, curves and lane-end tables; runs the ramp volume solver |
+| `reset()` | Sets the clock and seeds cars at near-equilibrium spacing |
+| `step()` | One 0.25 s tick: accelerations → lane changes → integration → overlap clamp → exits/removals → forced moves off ended lanes → entry → ramp merges → sampling every 10 s |
+| `idm()`, `accIn()` | Car following, including virtual obstacles where a lane ends |
+| `mobil()`, `tryLC()` | Lane-change decisions |
+| `insertIn()`, `tryMerge()`, `tryEnter()` | Ramp merging and the upstream boundary |
+| `sample()` | Space-time column, trip time (median of through trips in the last 10 min, else a snapshot estimate), sparkline, stats |
+| `drawStrip()`, `drawZoom()`, `drawST()`, `drawSpark()` | Rendering (canvas, device-pixel-ratio aware) |
+| `PRE` | Experiment presets |
+
+### Testing approach used
+
+Headless Chrome via Playwright. A test copy of the page exposes `window.__t = {step, P, disp, t, lanes, RAMPS, entryQ, reset}`, then runs `step()` 240 times per simulated minute and reports mean speed per mile every 15 minutes, plus ramp queues. A 2.5-hour scenario takes about 15–25 s.
+
+## 10. Sources
+
+- Road geometry © OpenStreetMap contributors, ODbL (https://www.openstreetmap.org/copyright)
+- 2022 TxDOT AADT, lane counts, speed limits and congestion patterns, via Texas Highway Man: https://texashighwayman.com/us281n.shtml
+- Exit mileposts: https://en.wikipedia.org/wiki/U.S._Route_281_in_Texas
+- Treiber, Hennecke & Helbing (2000), "Congested traffic states in empirical observations and microscopic simulations," *Phys. Rev. E* 62 (IDM)
+- Kesting, Treiber & Helbing (2007), "General lane-changing model MOBIL for car-following models," *Transportation Research Record* 1999 (MOBIL)
+- Background: Lighthill & Whitham (1955), Richards (1956) (LWR model); Sugiyama et al. (2008) (ring-road phantom jams); Stern et al. (2018) and the CIRCLES / I-24 MOTION project (traffic smoothing by automated vehicles)
