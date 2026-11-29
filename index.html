@@ -155,7 +155,12 @@ td input{width:5.5em;font:16px Overpass,system-ui,sans-serif;padding:5px 6px;bor
         <div class="rng"><label for="var">Variety between drivers</label><output id="varO">1.0</output><input type="range" id="var" min="0" max="2" step="0.1" value="1"><small>0 = identical clones. Applies to cars entering from now on.</small></div>
         <div class="rng"><label for="noi">Inattention (speed wobble)</label><output id="noiO">0.5</output><input type="range" id="noi" min="0" max="1.5" step="0.1" value="0.5"></div>
         <div class="rng"><label for="trk">Trucks</label><output id="trkO">6%</output><input type="range" id="trk" min="0" max="20" step="1" value="6"></div>
-        <div class="rng"><label for="smo">Smooth cruise-control drivers</label><output id="smoO">0%</output><input type="range" id="smo" min="0" max="40" step="5" value="0"><small>Steady following, no wobble. White dot in the close-up.</small></div>
+      </div>
+      <div class="grp">
+        <p class="gl">Autonomous vehicles</p>
+        <div class="rng"><label for="avw">Cautious AVs (Waymo-style)</label><output id="avwO">0%</output><input type="range" id="avw" min="0" max="100" step="5" value="0"><small>1.6 s gap, holds the limit, gentle braking, polite. <span style="color:#1aa6c8;font-weight:800">●</span> cyan dot in the close-up.</small></div>
+        <div class="rng"><label for="avc">Assertive AVs (Cybercab-style)</label><output id="avcO">0%</output><input type="range" id="avc" min="0" max="100" step="5" value="0"><small>1.0 s gap, a little over the limit, quicker to accelerate. <span style="color:#d24fd2;font-weight:800">●</span> magenta dot.</small></div>
+        <small class="note">Share of passenger cars; the two together max out at 100%. AVs have no speed wobble and watch two cars ahead. Both driving styles are assumptions for experimenting, not measured from either fleet.</small>
       </div>
       <div class="grp">
         <p class="gl">Curves</p>
@@ -194,6 +199,7 @@ td input{width:5.5em;font:16px Overpass,system-ui,sans-serif;padding:5px 6px;bor
         <li><b>Car following:</b> the Intelligent Driver Model. Each driver accelerates toward a desired speed and brakes to keep a time gap to the car ahead.</li>
         <li><b>Lane changes:</b> MOBIL. A driver moves over when it gains enough without making the new follower brake hard. Drivers heading for an exit work right; drivers in a lane that is about to end work left.</li>
         <li><b>Curves:</b> each driver's curve speed is √(a·R), scaled by a personal caution factor, and they start slowing up to 700 m before the curve.</li>
+        <li><b>Autonomous vehicles:</b> two assumed driving styles, not measured from either fleet. Cautious (Waymo-style): 1.6 s gap, holds the limit, gentle acceleration and braking, slower in curves, polite and reluctant to change lanes. Assertive (Cybercab-style): 1.0 s gap, 5% over the limit, quicker, less yielding. Both have no speed wobble and also brake for the car two ahead.</li>
         <li><b>Demand:</b> 2022 TxDOT daily counts × a peak-hour share (6–7%) × 56% in the peak direction, plus 10% on weekdays. Ramp volumes are set so the mainline matches each count station, on top of a base exchange at every interchange.</li>
       </ul>
     </div>
@@ -234,7 +240,7 @@ const GEO={
 const STN=[[2112,80000],[2900,129380],[5400,138119],[6700,139941],[9100,120476],[10300,121661],[11500,98867],[13000,85176],[13950,176296],[19000,155645],[21900,158128],[23900,92059]];
 const LABELS=[[2112,'I-35',3],[3907,"St. Mary's",1],[5631,'Hildebrand',2],[8996,'Basse',2],[11287,'I-410',3],[14116,'Nakoma',2],[15891,'Wurzbach',3],[16973,'Bitters',1],[19216,'Brook Hollow',2],[21298,'Donella',1],[23000,'Loop 1604',3]];
 const PER={am:{start:6.5,peak:7.75,K:0.062},mid:{start:11,peak:null,K:0.05},pm:{start:15.75,peak:17.25,K:0.07}};
-const P={seed:0,dir:'N',per:'pm',day:'wk',dem:1,speed:10,variety:1,noise:0.5,truck:0.06,smooth:0,curves:true,alat:2.2,bsafe:4};
+const P={seed:0,dir:'N',per:'pm',day:'wk',dem:1,speed:10,variety:1,noise:0.5,truck:0.06,avw:0,avc:0,curves:true,alat:2.2,bsafe:4};
 const $=id=>document.getElementById(id);
 const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
 // Seeded randomness. Each entry point (upstream end, each on-ramp) has its own stream, and each car carries its own,
@@ -281,15 +287,18 @@ function plan(){
 function buildEnds(){}
 const laneEnd=(i,s)=>{if(i>=MAXL)return -1;for(const e of ENDS[i])if(e>s)return e;return Infinity};
 function assignExit(c){c.exit=-1;for(let j=0;j<RAMPS.length;j++){const r=RAMPS[j];if(r.type==='off'&&r.pOff>0&&r.s>c.x+300&&rnd(c.rng)<r.pOff){c.exit=j;return}}}
+const AVP={W:{f:1.0,T:1.6,a:1.0,b:1.5,lat:0.85,pol:0.5,lcT:0.45},C:{f:1.05,T:1.0,a:1.4,b:2.0,lat:1.0,pol:0.15,lcT:0.15}};
 function makeCar(x,lane,v,src){
   // a fixed number of draws per car, whatever the settings, so streams stay aligned across scenarios
   const vr=P.variety,u1=rnd(src),u2=rnd(src),gf=gauss(src),gT=gauss(src),ga=gauss(src),gb=gauss(src),gl=gauss(src),gp=gauss(src);
-  const truck=u1<P.truck,smooth=!truck&&u2<P.smooth;
-  const c={x,v,lane,truck,smooth,len:truck?16:4.8,s0:2,f:clamp(1.07+0.06*vr*gf,0.85,1.3),
-    T:(smooth?1.3:clamp(1.2+0.3*vr*gT,0.7,2.4))+(truck?0.4:0),
-    a:truck?0.6:smooth?1.1:clamp(1.0+0.3*vr*ga,0.5,2),b:truck?1.3:clamp(1.6+0.3*vr*gb,1,2.5),
-    lat:clamp(1+0.18*vr*gl,0.6,1.5),pol:clamp(0.25+0.2*vr*gp,0,0.8),noise:0,cool:0,brakeT:0,acc:0,v0e:28,t0:-1,
+  const truck=u1<P.truck,av=truck?0:u2<P.avw?'W':u2<P.avw+P.avc?'C':0;
+  const c={x,v,lane,truck,av,len:truck?16:4.8,s0:2,f:clamp(1.07+0.06*vr*gf,0.85,1.3),
+    T:clamp(1.2+0.3*vr*gT,0.7,2.4)+(truck?0.4:0),
+    a:truck?0.6:clamp(1.0+0.3*vr*ga,0.5,2),b:truck?1.3:clamp(1.6+0.3*vr*gb,1,2.5),
+    lat:clamp(1+0.18*vr*gl,0.6,1.5),pol:clamp(0.25+0.2*vr*gp,0,0.8),lcT:0.2,noise:0,cool:0,brakeT:0,acc:0,v0e:28,t0:-1,
     rng:{s:hash32(rnd(src)*4294967296>>>0,7)}};
+  // AV driving styles (assumed, not measured): identical units, no wobble, look two cars ahead (see step)
+  if(av)Object.assign(c,AVP[av]);
   c.cool=1+rnd(c.rng)*3;assignExit(c);return c;
 }
 function v0eff(c){
@@ -318,7 +327,7 @@ function mobil(c,j,bias,urgent){
   if(fn){const fnNew=idm(fn,fn.v0e,c.x-c.len-fn.x,c.v);if(fnNew<-(urgent?6:P.bsafe))return false;fnGain=fnNew-fn.acc}
   const own=lanes[c.lane],ki=idxOf(own,c),ol=own[ki+1],of=own[ki-1];let ofGain=0;
   if(of){const ofNew=ol?idm(of,of.v0e,ol.x-ol.len-of.x,ol.v):of.a*(1-(of.v/of.v0e)**4);ofGain=ofNew-of.acc}
-  return aNew-c.acc+c.pol*(fnGain+ofGain)>0.2-bias;
+  return aNew-c.acc+c.pol*(fnGain+ofGain)>c.lcT-bias;
 }
 // lanes are numbered from the median: 0 = leftmost; the rightmost lane is countAt(s)-1. Lanes are added and dropped on the right.
 function tryLC(c){
@@ -369,11 +378,12 @@ function reset(){
 }
 function step(){
   t+=DT;const fac=P.dem*factor(t);
-  for(let i=0;i<MAXL;i++){const arr=lanes[i];for(let k=0;k<arr.length;k++){const c=arr[k];c.v0e=v0eff(c);c.acc=accIn(c,i,arr[k+1])}}
+  for(let i=0;i<MAXL;i++){const arr=lanes[i];for(let k=0;k<arr.length;k++){const c=arr[k];c.v0e=v0eff(c);c.acc=accIn(c,i,arr[k+1]);
+    if(c.av&&arr[k+2]){const l1=arr[k+1],l2=arr[k+2];c.acc=Math.min(c.acc,idm(c,c.v0e,Math.max(l2.x-l2.len-c.x-l1.len-l1.s0,l1.x-l1.len-c.x),l2.v))}}}
   for(let i=0;i<MAXL;i++){for(const c of lanes[i].slice()){c.cool-=DT;if(c.cool<=0){c.cool=0.7+rnd(c.rng)*0.6;tryLC(c)}}}
   for(let i=0;i<MAXL;i++){const arr=lanes[i];
     for(const c of arr){let a=c.acc;
-      if(!c.smooth&&P.noise>0){c.noise=c.noise*0.96+0.28*gauss(c.rng)*P.noise*0.5;a+=c.noise}
+      if(!c.av&&P.noise>0){c.noise=c.noise*0.96+0.28*gauss(c.rng)*P.noise*0.5;a+=c.noise}
       if(c.brakeT>0){c.brakeT-=DT;a=Math.min(a,-3.5)}
       a=Math.max(a,-9);const nv=Math.max(0,c.v+a*DT);c.x+=(c.v+nv)/2*DT;c.v=nv}
     for(let k=arr.length-2;k>=0;k--){const ld=arr[k+1],lim=ld.x-ld.len-0.3;if(arr[k].x>lim){arr[k].x=lim;arr[k].v=Math.min(arr[k].v,ld.v)}}}
@@ -478,7 +488,7 @@ function drawZoom(){
   for(let i=0;i<MAXL;i++)for(const c of lanes[i]){const mi=disp(c.x);if(mi<a-0.02||mi>b+0.02)continue;
     const x=xOf(mi),len=c.len*ppm,y=laneY(i,top,lh),x1=fwd>0?x-len:x;
     ctx.fillStyle=colFor(c.v);ctx.fillRect(x1,y+3,Math.max(len,2),lh-6);
-    if(c.smooth){ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(x1+len/2,y+lh/2,2.2,0,7);ctx.fill()}}
+    if(c.av){ctx.fillStyle=c.av==='W'?'#55d6f5':'#f07cf0';ctx.beginPath();ctx.arc(x1+len/2,y+lh/2,2.2,0,7);ctx.fill()}}
   ctx.font='12px Overpass,sans-serif';ctx.textBaseline='top';const ry=top+lh*MAXL;
   for(const rp of RAMPS){if(rp.disp<a||rp.disp>b)continue;const x=xOf(rp.disp);ctx.fillStyle='rgba(255,255,255,.7)';ctx.fillRect(x,ry+2,1,6);ctx.textAlign='center';
     ctx.fillText((rp.type==='on'?(W<520?'↗ ':'↗ from '):(W<520?'↘ ':'↘ to '))+rp.name+(rp.q>2?` · ${rp.q} waiting`:''),clamp(x,80,W-80),ry+10)}
@@ -521,7 +531,8 @@ function seg(id,cb){const el=$(id);el.addEventListener('click',e=>{const b=e.tar
 function setSeg(id,v){$(id).querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x.dataset.v===String(v)))}
 seg('spd',v=>P.speed=+v);seg('dir',v=>{P.dir=v;reset()});seg('per',v=>{P.per=v;reset()});seg('day',v=>{P.day=v;plan()});
 $('play').onclick=()=>{running=!running;$('play').textContent=running?'Pause':'Play'};$('reset').onclick=reset;
-const R=[['dem',v=>{P.dem=v/100;return v+'%'}],['var',v=>{P.variety=v;return v.toFixed(1)}],['noi',v=>{P.noise=v;return v.toFixed(1)}],['trk',v=>{P.truck=v/100;return v+'%'}],['smo',v=>{P.smooth=v/100;return v+'%'}],['lat',v=>{P.alat=v;if(CURV)renderCurves();return(v/9.81).toFixed(2)+' g'}]];
+const R=[['dem',v=>{P.dem=v/100;return v+'%'}],['var',v=>{P.variety=v;return v.toFixed(1)}],['noi',v=>{P.noise=v;return v.toFixed(1)}],['trk',v=>{P.truck=v/100;return v+'%'}],['avw',v=>{P.avw=v/100;capAV('avc');return v+'%'}],['avc',v=>{P.avc=v/100;capAV('avw');return v+'%'}],['lat',v=>{P.alat=v;if(CURV)renderCurves();return(v/9.81).toFixed(2)+' g'}]];
+function capAV(k){if(P.avw+P.avc<=1.0001)return;const v=Math.round((1-(k==='avc'?P.avw:P.avc))*100);$(k).value=v;$(k+'O').textContent=v+'%';P[k]=v/100}
 const RF={};R.forEach(([id,f])=>{RF[id]=f;const el=$(id),o=$(id+'O');const up=()=>o.textContent=f(+el.value);el.addEventListener('input',()=>{up();save()});up()});
 function setR(id,v){$(id).value=v;$(id+'O').textContent=RF[id](+$(id).value)}
 $('crv').onchange=e=>{P.curves=e.target.checked;drawST();save()};
@@ -538,17 +549,18 @@ const PRE=[
   {t:'Weekday PM, downtown S-curves',d:'Northbound out of downtown: 811–954 ft curves, then the drop to 3 lanes at St. Mary\'s.',s:{dir:'N',per:'pm'},z:1.0},
   {t:'Weekday AM, southbound from 1604',d:'The Loop 1604 connectors add three lanes in two places, and two of them end at exits. The known morning backup runs from 1604 to Wurzbach.',s:{dir:'S',per:'am'},z:11.6},
   {t:'Identical, attentive drivers',d:'No variety and no wobble on the same evening. How much of the delay is human variability?',s:{dir:'N',per:'pm',variety:0,noise:0},z:7.9},
-  {t:'One in five drivers smooths it out',d:'20% steady cruise-control followers, the idea behind the I-24 CIRCLES field test near Nashville.',s:{dir:'N',per:'pm',smooth:20},z:7.9}];
+  {t:'One car in five is a cautious AV',d:'20% Waymo-style vehicles among the same evening traffic. Does a minority of long-gap, wobble-free drivers damp the waves? Close-up shows them in cyan.',s:{dir:'N',per:'pm',avw:20},z:7.9},
+  {t:'One car in five is an assertive AV',d:'20% Cybercab-style vehicles instead: no wobble, but shorter gaps. More capacity, or less damping?',s:{dir:'N',per:'pm',avc:20},z:7.9}];
 $('presets').innerHTML=PRE.map((p,k)=>`<button class="pre" data-k="${k}"><i>${k+1}</i><b>${p.t}</b><span>${p.d}</span></button>`).join('');
 $('presets').addEventListener('click',e=>{const b=e.target.closest('.pre');if(!b)return;const pr=PRE[+b.dataset.k],s=pr.s;
-  P.dir=s.dir;P.per=s.per;P.day='wk';setSeg('dir',s.dir);setSeg('per',s.per);setSeg('day','wk');setR('var',s.variety??1);setR('noi',s.noise??0.5);setR('smo',s.smooth??0);setR('trk',6);setR('dem',100);
+  P.dir=s.dir;P.per=s.per;P.day='wk';setSeg('dir',s.dir);setSeg('per',s.per);setSeg('day','wk');setR('var',s.variety??1);setR('noi',s.noise??0.5);setR('avw',s.avw??0);setR('avc',s.avc??0);setR('trk',6);setR('dem',100);
   P.curves=s.curves??true;$('crv').checked=P.curves;zc=pr.z;reset();save();running=true;$('play').textContent='Pause';document.querySelector('.road').scrollIntoView({behavior:'smooth'})});
 
 // ---------- state in the URL ----------
 // e.g. #seed=4821&dir=S&per=am&dem=110&var=0&noi=0&crv=0&z=11.6&cr=N10:900  (defaults are left out)
-const DEF={dir:'N',per:'pm',day:'wk',dem:100,var:1,noi:0.5,trk:6,smo:0,crv:1,lat:2.2,z:7.7};
+const DEF={dir:'N',per:'pm',day:'wk',dem:100,var:1,noi:0.5,trk:6,avw:0,avc:0,crv:1,lat:2.2,z:7.7};
 function toHash(){
-  const o={seed:P.seed,dir:P.dir,per:P.per,day:P.day,dem:Math.round(P.dem*100),var:+P.variety.toFixed(1),noi:+P.noise.toFixed(1),trk:Math.round(P.truck*100),smo:Math.round(P.smooth*100),crv:P.curves?1:0,lat:+P.alat.toFixed(1),z:+zc.toFixed(2)};
+  const o={seed:P.seed,dir:P.dir,per:P.per,day:P.day,dem:Math.round(P.dem*100),var:+P.variety.toFixed(1),noi:+P.noise.toFixed(1),trk:Math.round(P.truck*100),avw:Math.round(P.avw*100),avc:Math.round(P.avc*100),crv:P.curves?1:0,lat:+P.alat.toFixed(1),z:+zc.toFixed(2)};
   const parts=[];for(const k in o)if(k==='seed'||o[k]!==DEF[k])parts.push(k+'='+o[k]);
   const cr=[];for(const d of['N','S'])GEO[d].curves.forEach((c,k)=>{if(c[2]!==ORIGR[d][k])cr.push(d+k+':'+c[2])});
   if(cr.length)parts.push('cr='+cr.join(','));
@@ -562,7 +574,7 @@ function fromHash(){
   P.seed=q.seed!==undefined&&isFinite(parseInt(q.seed))?clamp(parseInt(q.seed),0,999999):newSeed();
   P.dir=q.dir==='S'?'S':'N';P.per=['am','mid','pm'].includes(q.per)?q.per:'pm';P.day=q.day==='avg'?'avg':'wk';
   setSeg('dir',P.dir);setSeg('per',P.per);setSeg('day',P.day);
-  setR('dem',num('dem',DEF.dem));setR('var',num('var',DEF.var));setR('noi',num('noi',DEF.noi));setR('trk',num('trk',DEF.trk));setR('smo',num('smo',DEF.smo));
+  setR('dem',num('dem',DEF.dem));setR('var',num('var',DEF.var));setR('noi',num('noi',DEF.noi));setR('trk',num('trk',DEF.trk));setR('avw',num('avw',DEF.avw));setR('avc',num('avc',DEF.avc));
   P.curves=num('crv',1)!==0;$('crv').checked=P.curves;
   for(const d of['N','S'])GEO[d].curves.forEach((c,k)=>c[2]=ORIGR[d][k]);
   for(const e of(q.cr||'').split(',')){const m=/^([NS])(\d+):(\d+)$/.exec(e);if(m){const c=GEO[m[1]].curves[+m[2]];if(c)c[2]=clamp(+m[3],200,10000)}}

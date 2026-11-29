@@ -64,18 +64,18 @@ remember-the-merge/
 
 Per-driver parameters (σ scaled by the "Variety" slider, `vr`):
 
-| Param | Cars | Trucks | Smooth (cruise control) |
-|---|---|---|---|
-| Desired-speed factor `f` × limit | 1.07 ± 0.06·vr (0.85–1.3) | capped at 63 mph | same as cars |
-| Time gap `T` (s) | 1.2 ± 0.3·vr (0.7–2.4) | +0.4 | 1.3 |
-| Max accel `a` (m/s²) | 1.0 ± 0.3·vr | 0.6 | 1.1 |
-| Comfortable decel `b` (m/s²) | 1.6 ± 0.3·vr | 1.3 | car value |
-| Length (m) | 4.8 | 16 | 4.8 |
-| Min gap `s0` (m) | 2 | 2 | 2 |
-| Curve-comfort multiplier `lat` | 1 ± 0.18·vr | | |
-| MOBIL politeness `p` | 0.25 ± 0.2·vr | | |
+| Param | Cars | Trucks |
+|---|---|---|
+| Desired-speed factor `f` × limit | 1.07 ± 0.06·vr (0.85–1.3) | capped at 63 mph |
+| Time gap `T` (s) | 1.2 ± 0.3·vr (0.7–2.4) | +0.4 |
+| Max accel `a` (m/s²) | 1.0 ± 0.3·vr | 0.6 |
+| Comfortable decel `b` (m/s²) | 1.6 ± 0.3·vr | 1.3 |
+| Length (m) | 4.8 | 16 |
+| Min gap `s0` (m) | 2 | 2 |
+| Curve-comfort multiplier `lat` | 1 ± 0.18·vr | |
+| MOBIL politeness `p` | 0.25 ± 0.2·vr | |
 
-- **Inattention noise:** an Ornstein–Uhlenbeck acceleration wobble, `n ← 0.96n + 0.28·N(0,1)·noise·0.5`, applied to non-smooth drivers.
+- **Inattention noise:** an Ornstein–Uhlenbeck acceleration wobble, `n ← 0.96n + 0.28·N(0,1)·noise·0.5`, applied to human drivers (not AVs).
 - **Time step:** 0.25 s. Ballistic update with overlap clamping, front to back, in each lane.
 
 ### Lane changes: MOBIL (Kesting, Treiber & Helbing 2007)
@@ -87,6 +87,22 @@ Per-driver parameters (σ scaled by the "Variety" slider, `vr`):
 - **Lane ending ahead:** within 900 m, a bias toward moving left ramps from 0.4 to 3.4, and drivers won't move into a lane that is about to end.
 - **Discretionary changes:** small keep-right bias (0.1), and a −0.1 bias against moving left.
 - Each driver re-evaluates every 0.7–1.3 s, with a 3–5 s cooldown after a change.
+
+### Autonomous vehicles
+
+Two sliders set the share of passenger cars (not trucks) that are AVs; together they cap at 100%. The driving styles are assumptions for experimenting, not measured from either fleet. Every AV of a type is identical (no spread from the Variety slider).
+
+| Param | Cautious (Waymo-style, `W`) | Assertive (Cybercab-style, `C`) |
+|---|---|---|
+| Desired-speed factor `f` | 1.00 | 1.05 |
+| Time gap `T` (s) | 1.6 | 1.0 |
+| Max accel `a` / comfortable decel `b` (m/s²) | 1.0 / 1.5 | 1.4 / 2.0 |
+| Curve-comfort `lat` | 0.85 | 1.0 |
+| MOBIL politeness `p` / threshold | 0.5 / 0.45 | 0.15 / 0.15 |
+
+- No inattention noise.
+- Multi-anticipation: acceleration is the minimum of IDM against the leader and IDM against the second car ahead (gap measured past the leader, never shorter than the gap to the leader).
+- Close-up marks them with a cyan (W) or magenta (C) dot. URL keys `avw`, `avc` (percent).
 
 ### Curves
 
