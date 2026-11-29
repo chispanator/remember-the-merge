@@ -247,6 +247,28 @@ Results below are from single random runs; treat them as directional.
 - **Ramp queues** can grow into the hundreds, mostly on the I-410 connectors and the I-35 connectors. That means demand exceeds what the merge can absorb; on the real road it backs up onto I-410 or the frontage roads.
 - **Known IDM behavior:** speeds drop noticeably as flow approaches capacity, so free flow at moderate volume is around 58–62 mph.
 
+### AV share sweep (Nov 2026)
+
+`tools/sweep.js`, northbound weekday PM, 3 seeds per point, metrics over 4:30–6:00 PM. "Waiting" is the most vehicles queued to get on (upstream end plus all on-ramps) at any moment.
+
+| AV style | Share of cars | Mean trip, min | Peak trip, min | Mainline under 20 mph | Max waiting |
+|---|---|---|---|---|---|
+| none | 0% | 20.6 | 29.1 | 47% | 1,464 |
+| Cautious (W) | 10% | 21.2 | 29.8 | 50% | 1,816 |
+| | 20% | 21.1 | 28.9 | 52% | 2,189 |
+| | 30% | 20.9 | 28.8 | 53% | 2,612 |
+| | 50% | 17.2 | 20.3 | 46% | 4,009 |
+| | 100% | 14.7 | 17.1 | 51% | 7,748 |
+| Assertive (C) | 10% | 20.6 | 28.7 | 48% | 1,259 |
+| | 20% | 19.4 | 27.8 | 45% | 1,036 |
+| | 30% | 18.5 | 26.8 | 44% | 922 |
+| | 50% | 16.6 | 22.6 | 41% | 677 |
+| | 100% | 13.8 | 16.3 | 37% | 843 |
+
+- Cautious AVs show no gain up to 30%. The faster trips at 50%+ are not smoothing: their 1.6 s gaps cut capacity, so fewer cars get on and the entry queues grow 3–5×. The mainline gets faster by starving the ramps.
+- Assertive AVs help steadily from about 20%: shorter gaps add capacity and the queues shrink. Most of the gain looks like capacity, not wave damping.
+- There's no single share where stop-and-go disappears. In this model the PM rush is over capacity at the lane drops and weaves past I-410, and smoothing can't fix overload. The CIRCLES-style smoothing effect should show up best near but below capacity. Next test: demand at 80–90%, and an AV type with human gaps but no wobble, to separate smoothing from capacity.
+
 ## 8. Known gaps and next steps (ordered roughly by value)
 
 1. **Calibrate against TxDOT TransGuide sensor data.** TransGuide covers the whole route. Compare observed speed contours for a typical weekday (Tue–Thu) with the space-time diagram and tune the K/D factors, ramp splits and the I-410 connector volumes.
@@ -256,7 +278,7 @@ Results below are from single random runs; treat them as directional.
 5. **Ramp storage limits:** cap the visible ramp queue at physical storage and show spillback as a separate counter.
 6. **Not modeled:** frontage roads, HOV lanes north of Evans, ramp metering, incidents, weather, lane-specific speed limits.
 7. ~~**Reproducibility:** add a seeded RNG~~ **Done.** Seeded mulberry32 streams: one per entry point (upstream end, each on-ramp) plus one per car, so the nth car from a given ramp is the same driver in every run with the same seed, even when the scenarios differ (e.g. curves on/off). A run diverges only through the cars' own behavior. Mid-run slider changes or brake taps naturally break exact replay.
-8. **Average several runs:** add a headless batch mode that runs N seeds and reports mean and spread of peak trip time.
+8. **Average several runs:** partly done: `tools/sweep.js` runs AV-share scenarios headlessly by seed. Generalize it to any setting and add an in-page batch mode.
 9. ~~**State in the URL**~~ **Done.** `#seed=4821&dir=S&per=am&dem=120&var=0&noi=0&crv=0&z=11.6&cr=S3:900`. Defaults are omitted; `seed` is always written. `cr` lists edited curve radii as `<dir><index in GEO>:<feet>`. Editing the hash in the address bar reloads the scenario.
 10. **Performance:** fine at about 4,000 cars. For multiple corridors, move the simulation into a Web Worker.
 
