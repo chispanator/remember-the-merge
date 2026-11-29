@@ -94,6 +94,19 @@ Per-driver parameters (σ scaled by the "Variety" slider, `vr`):
 - **Lane ending ahead:** within 900 m, a bias toward moving left ramps from 0.4 to 3.4, and drivers won't move into a lane that is about to end.
 - **Discretionary changes:** small keep-right bias (0.1), and a −0.1 bias against moving left.
 - Each driver re-evaluates every 0.7–1.3 s, with a 3–5 s cooldown after a change.
+- Politeness `p` varies by driver (0.25 ± 0.2, 0–0.8), so low-politeness drivers already tend to stay put when someone faster is behind them. Passing on the right is allowed.
+
+### Lane campers and weavers (rule-breakers)
+
+Optional shares of human passenger cars (`P.camp`, `P.weave`, URL `camp`, `weave`, `wag`), both 0 by default. With both at 0 the model is identical car for car to the one the sweeps used (checked on seed 1 with 20% assertive AVs: same positions and hard-brake count after 40 min).
+
+- Which drivers: one uniform per car from `hash32(c.id,31)`. Campers come from the bottom of the range and weavers from the top, so raising a share only adds drivers, and no stream draws change.
+- **Campers (`c.bh='K'`):** desired-speed factor capped at 1.02, politeness 0, no keep-right bias (`c.kr=0`). In `tryLC`, if nobody is within 150 m ahead, or the car ahead isn't slower, they make no discretionary change at all. Mandatory moves (exits, lane ends) are unchanged.
+- **Weavers (`c.bh='V'`):** aggressiveness `g = wag × U(0.6, 1.4)`. Desired-speed factor +0.08g, time gap × (1 − 0.25g) (min 0.6 s), acceleration +0.3g, politeness 0, no keep-right bias, threshold `lcT = 0.2 − 0.1g` (min 0.02), minimum gap 2/(1+g) m (min 0.8), accepts new-follower braking up to 4·(1+0.4g) m/s², and re-checks and cooldowns scaled by 1/(1+1.2g).
+- First look (seed 1, 4:30–6:00 PM, one seed only):
+  - 15% campers: mean trip 18.5 vs 17.8 min, hard braking +16%. Campers change lanes about a third less than other drivers.
+  - 10% weavers at 1.5×: weavers average 39 mph against about 32 mph for everyone else, with 2.5× the lane changes and 40% of their time in the left lane. Corridor trip time didn't get worse on this seed.
+  - Neither result has been swept over seeds yet.
 
 ### Autonomous vehicles
 
@@ -404,7 +417,9 @@ Findings (the earlier conclusions hold, with the curve now extended to 100%):
 | `snapState()`, `loadState()`, `jumpTo()`, `CPS` | Time travel: a checkpoint every 5 sim-minutes (and at `reset()`); rewinding loads the nearest one and fast-forwards. `ffTarget` makes `frame()` step in 30 ms chunks until it's reached. Checkpoints after a rewind point are dropped, since settings may have changed |
 | `series`, `stHist`, `rebuildST()` | Per-sample history `[t, trip time, hardN, outTot, waiting, cars]` and space-time columns, kept so a restored state can redraw the diagram |
 | `avTop()`, `applyAV()` | The AV card: one total share plus a type (or even mix), written into the `avw`/`avc`/`avd` sliders |
-| `runBaseline()`, `BASE`, `metricsAt()`, `updImpact()` | The Impact card: replays the same seed and settings with no AVs to 6:15 PM (or snapshots the current run), then compares at the current clock time |
+| `runBaseline()`, `BASE`, `metricsAt()`, `updImpact()` | The Impact card: replays the same seed and settings without AVs, without campers and weavers, or without both (`blMode`) to 6:15 PM (or snapshots the current run), then compares at the current clock time |
+| `FOL`, `follow()`, `track()`, `ended()`, `updFollow()` | Follow one car: `c.id` (the car's own stream seed) identifies the same driver across runs with the same seed. `track()` records `[t, s, v, lane, hard-brake count]` every second. A restart keeps the old trace as `FOL.prev`, and a baseline run records the same driver into `BFOL`, which becomes `FOL.base`. The panel compares them over the stretch all traces cover |
+| `c.nlc`, `c.nhb`, `c.bh`, `c.kr`, `c.mg`, `c.bs`, `c.cf` | Per-car lane-change and hard-brake counts, rule-breaker type, keep-right bias, minimum gap, accepted follower braking (× `P.bsafe`) and lane-check interval factor |
 | `SWEEP`, `drawSweep()` | Sweep means by demand, AV type and share (from `tools/summarize_sweep.py`), charted against AV share |
 
 ### Testing approach used

@@ -116,11 +116,19 @@ td input{width:5.5em;font:16px Overpass,system-ui,sans-serif;padding:5px 6px;bor
 .cmp td,.cmp th{border-color:#3a4146;padding:5px 6px}
 .cmp th{color:#aeb6b1}
 .cmp .bad{color:#ff8a73}.cmp .good{color:#7fd69a}
+[hidden]{display:none!important}
+.lab2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2.35fr);gap:14px;margin-top:14px;color:#e6ebe8;align-items:start}
+.fgrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.5fr);gap:6px 18px}
+.fdl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 12px;font-size:14px;margin:8px 0}
+.fdl dt{color:#aeb6b1}.fdl dd{margin:0;font-weight:700;font-variant-numeric:tabular-nums}
+#fch{width:100%;height:150px;display:block}#flc{width:100%;height:92px;display:block}
+.mk{display:inline-block;width:9px;height:9px;background:#111;border:1.5px solid #fff;margin-right:5px;vertical-align:middle}.mk.v{transform:rotate(45deg)}
 #tcmp,#swc{width:100%;height:140px;display:block}
 .brow{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 4px}
 .brow .btn{padding:7px 12px;min-height:38px;font-size:14px}
 @media(max-width:1150px){.lab{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.lab .card:last-child{grid-column:1/-1}}
 @media(max-width:700px){.lab{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:1000px){.lab2,.fgrid{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:900px){.signgrid,.main,.notes{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:600px){.ttl svg{width:46px;height:46px}table{font-size:14px}th,td{padding:6px 4px}.fig{height:400px}}
 </style>
@@ -157,7 +165,7 @@ td input{width:5.5em;font:16px Overpass,system-ui,sans-serif;padding:5px 6px;bor
   <div class="in">
     <canvas id="strip" height="170" aria-label="Every lane from I-35 to Loop 1604, each car colored by speed"></canvas>
     <canvas id="zoom" height="150" aria-label="Close-up of a half-mile section"></canvas>
-    <p class="rhint"><span class="key"><span class="ramp"></span>0 → 55+ mph</span><span>Tap the road to move the close-up. Yellow brackets are curves. Ticks under the road are ramps (long = entrance); red bars are on-ramp queues, full height when the ramp is full; yellow means it's backed up past the ramp.</span></p>
+    <p class="rhint"><span class="key"><span class="ramp"></span>0 → 55+ mph</span><span>Tap the road to move the close-up; click a car in the close-up to follow it. Yellow brackets are curves. Ticks under the road are ramps (long = entrance); red bars are on-ramp queues, full height when the ramp is full; yellow means it's backed up past the ramp.</span></p>
     <div class="lab" aria-label="Test it live">
       <div class="card">
         <h3>Scenario</h3>
@@ -184,14 +192,41 @@ td input{width:5.5em;font:16px Overpass,system-ui,sans-serif;padding:5px 6px;bor
       </div>
       <div class="card">
         <h3>Impact</h3>
-        <div class="brow"><button class="btn fill" id="bRun">Run no-AV baseline</button><button class="btn" id="bSnap">Use this run as baseline</button><button class="btn" id="bClr">Clear</button></div>
-        <small class="note" id="bnote">The baseline replays this seed and these settings with no AVs. The table compares the two at the same clock time.</small>
+        <div class="brow"><button class="btn fill" id="bRun">Run baseline</button><button class="btn" id="bSnap">Use this run as baseline</button><button class="btn" id="bClr">Clear</button></div>
+        <div class="seg" id="blm" role="group" aria-label="What the baseline removes"><button data-v="av" aria-pressed="true">Without AVs</button><button data-v="bh">Without rule-breakers</button><button data-v="both">Without both</button></div>
+        <small class="note" id="bnote">The baseline replays this seed and these settings without the AVs, the lane campers and weavers, or both. The table compares the two at the same clock time.</small>
         <canvas id="tcmp" aria-label="Trip time over the evening, this run against the baseline"></canvas>
         <table class="cmp" id="cmpt"><thead><tr><th></th><th class="n">This run</th><th class="n">Baseline</th><th class="n">Change</th></tr></thead><tbody></tbody></table>
         <p class="gl">Sweep results by AV share</p>
         <div class="seg" id="swm" role="group" aria-label="Sweep metric"><button data-v="peak" aria-pressed="true">Peak trip</button><button data-v="mean">Mean trip</button><button data-v="hard">Hard brakes</button><button data-v="out">Throughput</button><button data-v="wait">Waiting</button></div>
         <canvas id="swc" aria-label="Sweep results against AV share for each AV type"></canvas>
         <small class="note" id="swnote"></small>
+      </div>
+    </div>
+    <div class="lab2">
+      <div class="card">
+        <h3>Drivers who break the rules</h3>
+        <div class="rng"><label for="camp">Lane campers</label><output id="campO">0%</output><input type="range" id="camp" min="0" max="40" step="1" value="0"><small>Find a lane with open road ahead and stay in it at about the limit, whoever is passing on either side. They never move over to let faster cars by. <span class="mk"></span>black square in the close-up.</small></div>
+        <div class="rng"><label for="weave">Weavers</label><output id="weaveO">0%</output><input type="range" id="weave" min="0" max="30" step="1" value="0"><small>Want to go faster, follow closer, and change lanes whenever another lane is slightly quicker, into gaps other drivers would pass on. <span class="mk v"></span>black diamond.</small></div>
+        <div class="rng"><label for="wag">How hard weavers weave</label><output id="wagO">1.0</output><input type="range" id="wag" min="0.2" max="2" step="0.1" value="1"><small>Scales their extra speed, shorter gaps, eagerness and the gaps they accept. Each weaver varies ±40% around this.</small></div>
+        <small class="note">Shares of human-driven cars, applied to cars entering from now on. With both at 0 the model is the one the sweeps used. <span id="bhcount"></span></small>
+        <button class="btn" id="bhrestart">Restart with these drivers</button>
+      </div>
+      <div class="card">
+        <h3>Follow one car</h3>
+        <div class="brow"><button class="btn fill" id="fNew">Follow a car from the start</button><button class="btn" id="fHere">Follow a car in the close-up</button><button class="btn" id="fStop">Stop following</button></div>
+        <label class="tog"><input type="checkbox" id="fcam" checked> Close-up stays on the car</label>
+        <small class="note" id="fnote">Pick a car to see its trip: speed, lane changes and hard braking along the corridor. Cars are the same drivers in every run with the same seed, so restart with a different mix, or run a baseline, and the same driver's trip is drawn again for comparison.</small>
+        <div class="fgrid" id="fbody" hidden>
+          <div>
+            <dl class="fdl" id="fdl"></dl>
+            <table class="cmp" id="fcmp"><thead></thead><tbody></tbody></table>
+          </div>
+          <div>
+            <canvas id="fch" aria-label="The followed car's speed along the corridor"></canvas>
+            <canvas id="flc" aria-label="The followed car's lane along the corridor"></canvas>
+          </div>
+        </div>
       </div>
     </div>
   </div>
@@ -255,6 +290,7 @@ td input{width:5.5em;font:16px Overpass,system-ui,sans-serif;padding:5px 6px;bor
         <li><b>Geometry:</b> every lane add, lane drop, entrance and exit from OpenStreetMap, separately for each direction. Lanes added at an entrance and dropped at the next exit become weaving sections, as they are on the road.</li>
         <li><b>Car following:</b> the Intelligent Driver Model. Each driver accelerates toward a desired speed and brakes to keep a time gap to the car ahead.</li>
         <li><b>Lane changes:</b> MOBIL. A driver moves over when it gains enough without making the new follower brake hard. Drivers heading for an exit work right; drivers in a lane that is about to end work left.</li>
+        <li><b>Lane campers and weavers:</b> optional shares of human drivers. Campers stay in any lane with open road ahead, ignore the keep-right habit and never yield to faster cars behind. Weavers want more speed, follow closer, ignore the cars they cut in front of and take smaller gaps; one slider scales all of that. Everyone else leans slightly toward keeping right and gives some weight to the cars behind them.</li>
         <li><b>Curves:</b> each driver's curve speed is √(a·R), scaled by a personal caution factor, and they start slowing up to 700 m before the curve.</li>
         <li><b>Autonomous vehicles:</b> two assumed driving styles, not measured from either fleet. Cautious (Waymo-style): 1.6 s gap, holds the limit, gentle acceleration and braking, slower in curves, polite and reluctant to change lanes. Assertive (Cybercab-style): 1.0 s gap, 5% over the limit, quicker, less yielding. Wave-damping (CIRCLES-style): human-sized 1.2 s gap, but its target speed never exceeds the smoothed average speed of traffic in the 400 m ahead, plus 1.5 m/s. All three have no speed wobble, react instantly and also brake for the car two ahead.</li>
         <li><b>Reaction time:</b> people don't respond at once: each driver's actual acceleration catches up with the one they want over their reaction time (0.6 s by default, ±25% between drivers), except when they need to brake harder than 4 m/s². Late responses are what turn small slowdowns into stop-and-go waves.</li>
@@ -301,7 +337,7 @@ const GEO={
 const STN=[[2112,80000],[2725,139913],[5376,148947],[6391,149804],[9269,132644],[10675,132647],[12069,84390],[13044,77301],[14025,147576],[15612,170934],[18733,148918],[21688,150164],[24252,114675]];
 const LABELS=[[2112,'I-35',3],[3907,"St. Mary's",1],[5631,'Hildebrand',2],[8996,'Basse',2],[11287,'I-410',3],[14116,'Nakoma',2],[15891,'Wurzbach',3],[16973,'Bitters',1],[19216,'Brook Hollow',2],[21298,'Donella',1],[23000,'Loop 1604',3]];
 const PER={am:{start:6.5,peak:7.75,K:0.062},mid:{start:11,peak:null,K:0.05},pm:{start:15.75,peak:17.25,K:0.07}};
-const P={seed:0,dir:'N',per:'pm',day:'wk',dem:1,speed:10,variety:1,noise:0.3,truck:0.06,avw:0,avc:0,avd:0,react:0.6,meter:false,mrate:900,curves:true,alat:2.2,bsafe:4};
+const P={seed:0,dir:'N',per:'pm',day:'wk',dem:1,speed:10,variety:1,noise:0.3,truck:0.06,avw:0,avc:0,avd:0,react:0.6,meter:false,mrate:900,curves:true,alat:2.2,bsafe:4,camp:0,weave:0,wagg:1};
 const $=id=>document.getElementById(id);
 const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
 // Seeded randomness. Each entry point (upstream end, each on-ramp) has its own stream, and each car carries its own,
@@ -312,6 +348,7 @@ const gauss=o=>{let u=0;while(!u)u=rnd(o);return Math.sqrt(-2*Math.log(u))*Math.
 const newSeed=()=>Math.floor(Math.random()*1e6);
 const ORIGR={N:GEO.N.curves.map(c=>c[2]),S:GEO.S.curves.map(c=>c[2])};
 const dispNB=nb=>(nb-NB0)/MI;
+let FOL=null,BFOL=null,blMode='av',folT=-1e9;
 let CPS=[],series=[],stHist=[],outTot=0,maxT=0,ffTarget=null,ffDone=null,baseRun=null,BASE=null,avLock=false,avType='W';
 let hardN=0,bumpN=0,INIT,ENTRY,G,L,LSEG,SPD,RAMPS,CURV,ENDS,q0,lanes,t,cred0,entryQ,outLog,trips,ttHist,sampleT=0,zc=7.7,running=true;
 const absOf=s=>s+G.a;
@@ -359,6 +396,15 @@ function makeCar(x,lane,v,src){
     a:truck?0.6:clamp(1.0+0.3*vr*ga,0.5,2),b:truck?1.3:clamp(1.6+0.3*vr*gb,1,2.5),
     lat:clamp(1+0.18*vr*gl,0.6,1.5),pol:clamp(0.25+0.2*vr*gp,0,0.8),lcT:0.2,damp:false,vt:v,tauF:1,al:0,noise:0,cool:0,brakeT:0,acc:0,v0e:28,t0:-1,
     rng:{s:hash32(rnd(src)*4294967296>>>0,7)}};
+  // id = the car's own stream seed: the same driver in every run with the same seed
+  c.id=c.rng.s;c.kr=0.1;c.mg=2;c.bs=1;c.cf=1;c.bh=0;c.g=0;c.nlc=0;c.nhb=0;c.hb=false;
+  // rule-breakers (humans only). One uniform per driver: campers from the bottom, weavers from the top,
+  // so raising a share only adds drivers and both at 0 leaves the model unchanged.
+  if(!truck&&!av){const u=hash32(c.id,31)/4294967296;
+    if(u<P.camp){c.bh='K';c.f=Math.min(c.f,1.02);c.pol=0;c.kr=0}
+    else if(u>=1-P.weave){const g=P.wagg*(0.6+0.8*hash32(c.id,37)/4294967296);c.bh='V';c.g=g;
+      c.f=clamp(c.f+0.08*g,0.9,1.45);c.T=Math.max(0.6,c.T*(1-0.25*Math.min(g,2)));c.a=Math.min(2.5,c.a+0.3*g);c.pol=0;c.kr=0;
+      c.lcT=Math.max(0.02,0.2-0.1*g);c.mg=Math.max(0.8,2/(1+g));c.bs=1+0.4*g;c.cf=1/(1+1.2*g)}}
   // AV driving styles (assumed, not measured): identical units, no wobble, look two cars ahead (see step)
   if(av)Object.assign(c,AVP[av]);
   c.tauF=clamp(1+0.25*vr*gauss(c.rng),0.6,1.4);c.cool=1+rnd(c.rng)*3;assignExit(c);return c;
@@ -379,14 +425,14 @@ function accIn(c,i,ld){
 }
 const lb=(arr,x)=>{let lo=0,hi=arr.length;while(lo<hi){const m=(lo+hi)>>1;if(arr[m].x<x)lo=m+1;else hi=m}return lo};
 const idxOf=(arr,c)=>{const k=lb(arr,c.x);for(let j=Math.max(0,k-3);j<Math.min(arr.length,k+4);j++)if(arr[j]===c)return j;return arr.indexOf(c)};
-function moveCar(c,j){const own=lanes[c.lane];own.splice(idxOf(own,c),1);const tj=lanes[j];tj.splice(lb(tj,c.x),0,c);c.lane=j;c.cool=3+rnd(c.rng)*2}
+function moveCar(c,j){const own=lanes[c.lane];own.splice(idxOf(own,c),1);const tj=lanes[j];tj.splice(lb(tj,c.x),0,c);c.lane=j;c.cool=(3+rnd(c.rng)*2)*c.cf;c.nlc++}
 function mobil(c,j,bias,urgent){
   if(j<0||j>=MAXL||!exists(j,c.x)||!exists(j,c.x+40))return false;
-  const tj=lanes[j],k=lb(tj,c.x),ln=tj[k],fn=tj[k-1],mg=urgent?0.8:2;
+  const tj=lanes[j],k=lb(tj,c.x),ln=tj[k],fn=tj[k-1],mg=urgent?Math.min(0.8,c.mg):c.mg;
   if(ln&&ln.x-ln.len-c.x<mg)return false;
   if(fn&&c.x-c.len-fn.x<mg)return false;
   const aNew=accIn(c,j,ln);let fnGain=0;
-  if(fn){const fnNew=idm(fn,fn.v0e,c.x-c.len-fn.x,c.v);if(fnNew<-(urgent?6:P.bsafe))return false;fnGain=fnNew-fn.acc}
+  if(fn){const fnNew=idm(fn,fn.v0e,c.x-c.len-fn.x,c.v);if(fnNew<-(urgent?6:P.bsafe*c.bs))return false;fnGain=fnNew-fn.acc}
   const own=lanes[c.lane],ki=idxOf(own,c),ol=own[ki+1],of=own[ki-1];let ofGain=0;
   if(of){const ofNew=ol?idm(of,of.v0e,ol.x-ol.len-of.x,ol.v):of.a*(1-(of.v/of.v0e)**4);ofGain=ofNew-of.acc}
   return aNew-c.acc+c.pol*(fnGain+ofGain)>c.lcT-bias;
@@ -400,8 +446,11 @@ function tryLC(c){
   const rightEnds=j=>{const er=laneEnd(j,c.x);return er-c.x<900&&!exitsAt(c,er)};
   if(bL>0){if(mobil(c,c.lane-1,bL,urgent))moveCar(c,c.lane-1);return}
   if(bR>0){if(!rightEnds(c.lane+1)||exitsAt(c,laneEnd(c.lane+1,c.x))){if(mobil(c,c.lane+1,bR,urgent))moveCar(c,c.lane+1)}return}
-  if(!noL&&mobil(c,c.lane-1,-0.1,false)){moveCar(c,c.lane-1);return}
-  if(mobil(c,c.lane+1,rightEnds(c.lane+1)?-9:0.1,false))moveCar(c,c.lane+1);
+  // lane campers: with open road ahead (no one within 150 m, or the car ahead isn't slower) they stay put
+  if(c.bh==='K'){const own=lanes[c.lane],ld=own[idxOf(own,c)+1];if(!ld||ld.x-ld.len-c.x>150||ld.v>=c.v-0.5)return}
+  // kr: the keep-right habit (0.1 m/s² easier to move right, harder to move left); campers and weavers have none
+  if(!noL&&mobil(c,c.lane-1,-c.kr,false)){moveCar(c,c.lane-1);return}
+  if(mobil(c,c.lane+1,rightEnds(c.lane+1)?-9:c.kr,false))moveCar(c,c.lane+1);
 }
 function insertIn(lane,zs,ze,forced,src){
   if(!exists(lane,zs))return false;const le=laneEnd(lane,zs);ze=Math.min(ze,le-25);if(ze<=zs)return false;
@@ -436,8 +485,12 @@ function reset(){
   for(let i=0;i<MAXL;i++){let s=30+rnd(INIT)*30;while(s<L-30){const n=countAt(s);
     if(i<n&&laneEnd(i,s)-s>80){const c=makeCar(s,i,25,INIT);c.v0e=v0eff(c);lanes[i].push(c)}
     const per=Math.max(Q(s)*fac/Math.max(n,1),200)/3600;s+=Math.max(25/per,9)*(0.75+0.5*rnd(INIT))}}
-  resetST();renderCurves();CPS=[snapState()];impDirty=true;
+  if(baseRun){if(FOL)BFOL={id:FOL.id,pts:[],car:null,end:null}}
+  else if(FOL){if(FOL.pts.length>20)FOL.prev={pts:FOL.pts,lab:FOL.lab};FOL.pts=[];FOL.car=null;FOL.end=null;FOL.lab=runLabel()}
+  resetST();renderCurves();CPS=[snapState()];impDirty=true;folT=-1e9;
 }
+function runLabel(){const a=Math.round((P.avw+P.avc+P.avd)*100),k=Math.round(P.camp*100),w=Math.round(P.weave*100),o=[];
+  if(a)o.push(a+'% AVs');if(k)o.push(k+'% campers');if(w)o.push(w+'% weavers'+(P.wagg!==1?' ×'+P.wagg.toFixed(1):''));return o.length?o.join(', '):'no AVs or rule-breakers'}
 function step(){
   t+=DT;const fac=P.dem*factor(t);
   for(let i=0;i<MAXL;i++){const arr=lanes[i];for(let k=0;k<arr.length;k++){const c=arr[k];c.v0e=v0eff(c);
@@ -445,19 +498,19 @@ function step(){
       c.vt+=((n?sv/n:c.v0e)-c.vt)*DT/15;c.v0e=Math.min(c.v0e,Math.max(c.vt+1.5,5))}
     c.acc=accIn(c,i,arr[k+1]);
     if(c.av&&arr[k+2]){const l1=arr[k+1],l2=arr[k+2];c.acc=Math.min(c.acc,idm(c,c.v0e,Math.max(l2.x-l2.len-c.x-l1.len-l1.s0,l1.x-l1.len-c.x),l2.v))}}}
-  for(let i=0;i<MAXL;i++){for(const c of lanes[i].slice()){c.cool-=DT;if(c.cool<=0){c.cool=0.7+rnd(c.rng)*0.6;tryLC(c)}}}
+  for(let i=0;i<MAXL;i++){for(const c of lanes[i].slice()){c.cool-=DT;if(c.cool<=0){c.cool=(0.7+rnd(c.rng)*0.6)*c.cf;tryLC(c)}}}
   for(let i=0;i<MAXL;i++){const arr=lanes[i];
     for(const c of arr){let a=c.acc;
       if(!c.av){// humans ease toward the response they want over their reaction time (first-order lag), except in emergencies
         const tau=P.react*c.tauF;c.al+=(a-c.al)*(tau>0?Math.min(1,DT/tau):1);a=a<-4?Math.min(a,c.al):c.al;
         if(P.noise>0){c.noise=c.noise*0.96+0.28*gauss(c.rng)*P.noise*0.5;a+=c.noise}}
       if(c.brakeT>0){c.brakeT-=DT;a=Math.min(a,-3.5)}
-      a=Math.max(a,-9);if(a<-2)hardN++;const nv=Math.max(0,c.v+a*DT);c.x+=(c.v+nv)/2*DT;c.v=nv}
+      a=Math.max(a,-9);if(a<-2){hardN++;if(!c.hb){c.hb=true;c.nhb++}}else if(a>-1)c.hb=false;const nv=Math.max(0,c.v+a*DT);c.x+=(c.v+nv)/2*DT;c.v=nv}
     for(let k=arr.length-2;k>=0;k--){const ld=arr[k+1],lim=ld.x-ld.len-0.3;if(arr[k].x>lim){if(arr[k].x>lim+0.5)bumpN++;arr[k].x=lim;arr[k].v=Math.min(arr[k].v,ld.v)}}}
   for(let i=0;i<MAXL;i++){const arr=lanes[i],keep=[];
     for(const c of arr){
-      if(c.x>=L){outLog.push(t);outTot++;if(c.t0>=0)trips.push([t,t-c.t0]);continue}
-      if(c.exit>=0){const r=RAMPS[c.exit];if(c.x>=r.s){const nb=countAt(r.s-5),opt=countAt(r.s+5)<nb?1:0;if(c.lane>=nb-r.lanes-opt)continue;c.exit=-1}}
+      if(c.x>=L){outLog.push(t);outTot++;if(c.t0>=0)trips.push([t,t-c.t0]);ended(c,'the far end');continue}
+      if(c.exit>=0){const r=RAMPS[c.exit];if(c.x>=r.s){const nb=countAt(r.s-5),opt=countAt(r.s+5)<nb?1:0;if(c.lane>=nb-r.lanes-opt){ended(c,'the '+r.name+' exit');continue}c.exit=-1}}
       keep.push(c)}
     lanes[i]=keep}
   for(let i=MAXL-1;i>0;i--){const arr=lanes[i];for(let k=arr.length-1;k>=0;k--){const c=arr[k];if(!exists(i,c.x)){arr.splice(k,1);const tj=lanes[i-1];tj.splice(lb(tj,c.x),0,c);c.lane=i-1;c.v=Math.min(c.v,8)}}}
@@ -466,8 +519,16 @@ function step(){
   for(const r of RAMPS){if(r.on>0){r.cred+=r.on*fac*DT/3600;while(r.cred>=1){r.q++;r.cred--}
     r.mt-=DT;const metered=P.meter&&!r.fwy&&r.q<=r.cap;
     if(r.q>0&&(!metered||r.mt<=0)&&tryMerge(r)){r.q--;if(metered)r.mt=3600/(P.mrate*r.lanes)}}}
+  track(baseRun?BFOL:FOL);
   sampleT+=DT;if(sampleT>=10){sampleT=0;sample()}
 }
+// ---------- following one car ----------
+// pts rows: [time, metres from the start of this direction, speed, lane, hard-brake count so far]
+function findCar(id){for(const a of lanes)for(const c of a)if(c.id===id)return c;return null}
+function track(F){if(!F||F.end)return;
+  if(!F.car){if(Math.round(t/DT)%8)return;F.car=findCar(F.id);if(!F.car)return}
+  const c=F.car,p=F.pts;if(p.length&&t-p[p.length-1][0]<1-1e-6)return;p.push([t,c.x,c.v,c.lane,c.nhb])}
+function ended(c,how){for(const F of[FOL,BFOL])if(F&&F.car===c&&!F.end){F.pts.push([t,Math.min(c.x,L),c.v,c.lane,c.nhb]);F.end={t,how}}}
 
 // ---------- colours ----------
 const STOPS=[[0,[122,13,13]],[12,[215,48,31]],[25,[242,142,43]],[40,[242,213,65]],[55,[58,163,87]]];
@@ -549,6 +610,7 @@ function drawStrip(){
   const ex=xOf(disp(0));if(entryQ>2){ctx.fillStyle='#e8452c';ctx.fillRect(ex-2,by+12,4,Math.min(entryQ,200)*0.08)}
   ctx.fillStyle='#fff';ctx.font='700 13px Overpass,sans-serif';ctx.textAlign='right';ctx.textBaseline='bottom';
   ctx.fillText(P.dir==='N'?'Northbound →':'← Southbound',W-4,13);
+  if(FOL&&FOL.car&&!FOL.end&&!baseRun){const fx=xOf(disp(FOL.car.x)),fy=laneY(FOL.car.lane,top,lh);ctx.fillStyle='#f2c230';ctx.beginPath();ctx.moveTo(fx-5,top-12);ctx.lineTo(fx+5,top-12);ctx.lineTo(fx,top-4);ctx.closePath();ctx.fill();ctx.fillRect(fx-1.5,fy,3,lh)}
   const za=xOf(zc-0.25),zb=xOf(zc+0.25);ctx.strokeStyle='#f2c230';ctx.lineWidth=2;ctx.strokeRect(za,top-2,zb-za,lh*MAXL+4);
   sc._pad=pad;sc._W=W;
 }
@@ -560,10 +622,15 @@ function drawZoom(){
   for(let i=0;i<MAXL;i++)for(const c of lanes[i]){const mi=disp(c.x);if(mi<a-0.02||mi>b+0.02)continue;
     const x=xOf(mi),len=c.len*ppm,y=laneY(i,top,lh),x1=fwd>0?x-len:x;
     ctx.fillStyle=colFor(c.v);ctx.fillRect(x1,y+3,Math.max(len,2),lh-6);
-    if(c.av){ctx.fillStyle=c.av==='W'?'#55d6f5':c.av==='C'?'#f07cf0':'#fff';ctx.beginPath();ctx.arc(x1+len/2,y+lh/2,2.2,0,7);ctx.fill()}}
+    if(c.av){ctx.fillStyle=c.av==='W'?'#55d6f5':c.av==='C'?'#f07cf0':'#fff';ctx.beginPath();ctx.arc(x1+len/2,y+lh/2,2.2,0,7);ctx.fill()}
+    else if(c.bh){const cx=x1+len/2,cy=y+lh/2,q=2.8;ctx.fillStyle='#111';ctx.strokeStyle='#fff';ctx.lineWidth=1;ctx.beginPath();
+      if(c.bh==='K')ctx.rect(cx-q,cy-q,2*q,2*q);else{ctx.moveTo(cx,cy-q-0.8);ctx.lineTo(cx+q+0.8,cy);ctx.lineTo(cx,cy+q+0.8);ctx.lineTo(cx-q-0.8,cy);ctx.closePath()}ctx.fill();ctx.stroke()}
+    if(FOL&&c===FOL.car&&!baseRun){ctx.strokeStyle='#f2c230';ctx.lineWidth=2.5;ctx.strokeRect(x1-3,y+0.5,Math.max(len,2)+6,lh-1);
+      ctx.fillStyle='#f2c230';ctx.font='700 12px Overpass,sans-serif';ctx.textAlign='center';ctx.textBaseline='bottom';ctx.fillText('▼ followed',clamp(x1+len/2,40,W-40),top-1)}}
+  zm._a=a;zm._pad=pad;zm._W=W;zm._top=top;zm._lh=lh;
   ctx.font='12px Overpass,sans-serif';ctx.textBaseline='top';const ry=top+lh*MAXL;
   for(const rp of RAMPS){if(rp.disp<a||rp.disp>b)continue;const x=xOf(rp.disp);ctx.fillStyle='rgba(255,255,255,.7)';ctx.fillRect(x,ry+2,1,6);ctx.textAlign='center';
-    ctx.fillText((rp.type==='on'?(W<520?'↗ ':'↗ from '):(W<520?'↘ ':'↘ to '))+rp.name+(rp.q>2?` · ${Math.min(rp.q,rp.cap)}/${rp.cap} on ramp`+(rp.q>rp.cap?`, ${rp.q-rp.cap} backed up`:''):''),clamp(x,80,W-80),ry+10)}
+    ctx.fillText((rp.type==='on'?(W<520||/^from /.test(rp.name)?'↗ ':'↗ from '):(W<520?'↘ ':'↘ to '))+rp.name+(rp.q>2?` · ${Math.min(rp.q,rp.cap)}/${rp.cap} on ramp`+(rp.q>rp.cap?`, ${rp.q-rp.cap} backed up`:''):''),clamp(x,80,W-80),ry+10)}
   const sb=500*FT*ppm;ctx.fillStyle='#d5dcd8';ctx.fillRect(W-pad-sb,ry+28,sb,2);ctx.textAlign='right';ctx.textBaseline='middle';ctx.fillText('500 ft',W-pad-sb-6,ry+29);
   ctx.textAlign='left';ctx.textBaseline='bottom';ctx.fillStyle='#fff';ctx.font='700 13px Overpass,sans-serif';ctx.fillText(`Close-up near ${nearName(zc)}`,pad,14);
 }
@@ -578,6 +645,8 @@ function stats(){
   while(outLog.length&&outLog[0]<t-300)outLog.shift();$('fQ').textContent=Math.round(outLog.length*12).toLocaleString();
   $('fW').textContent=Math.round(entryQ+RAMPS.reduce((s,i)=>s+i.q,0)).toLocaleString();
   $('fSB').textContent=RAMPS.reduce((s,r)=>s+Math.max(0,r.q-r.cap),0).toLocaleString();
+  let k=0,w=0;for(const a of lanes)for(const c of a){if(c.bh==='K')k++;else if(c.bh==='V')w++}
+  $('bhcount').textContent=k||w?`On the road now: ${k.toLocaleString()} campers, ${w.toLocaleString()} weavers.`:'';
 }
 const sp=$('spark'),spx=sp.getContext('2d');
 function drawSpark(){
@@ -597,7 +666,8 @@ let impT=-1e9,impDirty=true,dragging=false;
 function snapState(){return{t,lanes:structuredClone(lanes),entryQ,cred0,outLog:outLog.slice(),trips:trips.map(x=>x.slice()),ttHist:ttHist.map(x=>x.slice()),sampleT,hardN,bumpN,outTot,snap:{...snap},ramps:RAMPS.map(r=>[r.q,r.cred,r.mt,r.rng.s]),E:ENTRY.s,I:INIT.s,ns:series.length}}
 function loadState(c){t=c.t;lanes=structuredClone(c.lanes);entryQ=c.entryQ;cred0=c.cred0;outLog=c.outLog.slice();trips=c.trips.map(x=>x.slice());ttHist=c.ttHist.map(x=>x.slice());
   sampleT=c.sampleT;hardN=c.hardN;bumpN=c.bumpN;outTot=c.outTot;snap={...c.snap};c.ramps.forEach((v,j)=>{const r=RAMPS[j];if(r){r.q=v[0];r.cred=v[1];r.mt=v[2];r.rng.s=v[3]}});
-  ENTRY.s=c.E;INIT.s=c.I;series.length=c.ns;stHist.length=c.ns;maxT=t;rebuildST();stats();drawSpark();impDirty=true}
+  ENTRY.s=c.E;INIT.s=c.I;series.length=c.ns;stHist.length=c.ns;maxT=t;rebuildST();stats();drawSpark();impDirty=true;
+  if(FOL){FOL.pts=FOL.pts.filter(p=>p[0]<=t+1e-6);if(FOL.end&&FOL.end.t>t+1e-6)FOL.end=null;if(!FOL.end)FOL.car=findCar(FOL.id);folT=-1e9}}
 function rebuildST(){const W=buf.width,H=buf.height,cw=Math.round(ST.cw*dpr());bx.fillStyle=EMPTY;bx.fillRect(0,0,W,H);tlab=[];
   for(let k=Math.max(0,stHist.length-Math.ceil(W/cw));k<stHist.length;k++){const x=W-(stHist.length-k)*cw,col=stHist[k];
     for(let b=0;b<NBIN;b++){if(col[b]<0)continue;const y0=H-(b+1)/NBIN*H;bx.fillStyle=colFor(col[b]);bx.fillRect(x,Math.floor(y0),cw,Math.ceil(H/NBIN)+1)}
@@ -609,7 +679,7 @@ function jumpTo(T){if(baseRun)return;T=Math.max(T,T0());
   ffTarget=T>t+1e-6?T:null}
 function scrubUI(){const s0=T0(),mx=Math.max(10800,maxT-s0,t-s0),el=$('tscrub');if(+el.max!==mx)el.max=mx;
   if(!dragging)el.value=t-s0;$('tdone').style.width=(maxT-s0)/mx*100+'%';
-  if(!dragging)$('tinfo').textContent=baseRun?`Running no-AV baseline · ${fmt(t)}`:ffTarget!==null?`Jumping to ${fmt(ffTarget)}…`:`${fmt(s0)} to ${fmt(s0+mx)} · simulated to ${fmt(maxT)}`}
+  if(!dragging)$('tinfo').textContent=baseRun?`Running baseline · ${fmt(t)}`:ffTarget!==null?`Jumping to ${fmt(ffTarget)}…`:`${fmt(s0)} to ${fmt(s0+mx)} · simulated to ${fmt(maxT)}`}
 $('tscrub').addEventListener('input',e=>{dragging=true;$('tinfo').textContent='Jump to '+fmt(T0()+ +e.target.value)});
 $('tscrub').addEventListener('change',e=>{dragging=false;jumpTo(T0()+ +e.target.value)});
 
@@ -629,14 +699,18 @@ $('avs').addEventListener('input',e=>applyAV(+e.target.value,avType));
 $('avq').addEventListener('click',e=>{const b=e.target.closest('button');if(b)applyAV(+b.dataset.v,avType)});
 $('avt').addEventListener('click',e=>{const b=e.target.closest('button');if(b)applyAV(Math.round((P.avw+P.avc+P.avd)*100),b.dataset.v)});
 $('avrestart').onclick=()=>{reset();running=true;$('play').textContent='Pause'};
+$('bhrestart').onclick=$('avrestart').onclick;
 
 // ---------- impact: this run against a baseline, plus the sweep results ----------
-const baseKey=()=>toHash().replace(/&?(avw|avc|avd|z)=[^&]*/g,'');
-function runBaseline(){if(baseRun)return;const keep={st:snapState(),cps:CPS,series,stHist,maxT,av:[P.avw,P.avc,P.avd]};
-  baseRun=keep;P.avw=P.avc=P.avd=0;const key=baseKey();reset();ffTarget=T0()+9000;
-  ffDone=()=>{BASE={series,key,name:'No AVs, same seed and settings'};[P.avw,P.avc,P.avd]=keep.av;series=keep.series;stHist=keep.stHist;CPS=keep.cps;loadState(keep.st);maxT=keep.maxT;baseRun=null;impDirty=true}}
+const baseKey=()=>toHash().replace(/&?(avw|avc|avd|camp|weave|wag|z)=[^&]*/g,'');
+const BLN={av:'No AVs',bh:'No lane campers or weavers',both:'No AVs, campers or weavers'};
+function runBaseline(){if(baseRun)return;const keep={st:snapState(),cps:CPS,series,stHist,maxT,av:[P.avw,P.avc,P.avd,P.camp,P.weave]},m=blMode;
+  baseRun=keep;if(m!=='bh')P.avw=P.avc=P.avd=0;if(m!=='av')P.camp=P.weave=0;const key=baseKey();reset();ffTarget=T0()+9000;
+  ffDone=()=>{BASE={series,key,name:BLN[m]+', same seed and settings'};if(FOL&&BFOL&&BFOL.pts.length>20)FOL.base={pts:BFOL.pts,lab:BLN[m].toLowerCase()};BFOL=null;
+    [P.avw,P.avc,P.avd,P.camp,P.weave]=keep.av;series=keep.series;stHist=keep.stHist;CPS=keep.cps;loadState(keep.st);maxT=keep.maxT;baseRun=null;impDirty=true}}
+seg('blm',v=>{blMode=v;impDirty=true});
 $('bRun').onclick=runBaseline;
-$('bSnap').onclick=()=>{if(baseRun||series.length<2)return;const tot=Math.round((P.avw+P.avc+P.avd)*100);BASE={series:series.slice(),key:baseKey(),name:`Snapshot: ${tot}% AVs, run to ${fmt(t)}`};impDirty=true};
+$('bSnap').onclick=()=>{if(baseRun||series.length<2)return;const tot=Math.round((P.avw+P.avc+P.avd)*100);BASE={series:series.slice(),key:baseKey(),name:`Snapshot: ${runLabel()}, run to ${fmt(t)}`};impDirty=true};
 $('bClr').onclick=()=>{BASE=null;impDirty=true};
 function rowAt(S,T){let lo=0,hi=S.length-1,k=-1;while(lo<=hi){const m=(lo+hi)>>1;if(S[m][0]<=T+1e-6){k=m;lo=m+1}else hi=m-1}return k}
 function metricsAt(S,T){const k=rowAt(S,T);if(k<0)return null;let vh=0,ts=0;for(let i=0;i<=k;i++){vh+=S[i][5]*10/3600;ts+=S[i][1]}
@@ -667,9 +741,9 @@ function updImpact(){
   $('cmpt').tBodies[0].innerHTML=rows.map(([nm,k,d,good])=>{const a=live?live[k]:null,b=base?base[k]:null;let ch='–',cl='';
     if(a!=null&&b!=null){const df=a-b;ch=(df>0?'+':df<0?'−':'')+fmtD(Math.abs(df),d)+(b?` (${df>0?'+':df<0?'−':''}${Math.round(Math.abs(df)/b*100)}%)`:'');if(Math.abs(df)>(d?0.05:0.5))cl=df*good>0?'good':'bad'}
     return`<tr><td>${nm}</td><td class="n">${fmtD(a,d)}</td><td class="n">${fmtD(b,d)}</td><td class="n ${cl}">${ch}</td></tr>`}).join('');
-  let note;if(baseRun)note=`Running the no-AV baseline: ${fmt(t)} of ${fmt(s0+9000)}…`;
-  else if(!BASE)note='No baseline yet. "Run no-AV baseline" replays this seed and these settings with no AVs (about 30 seconds); "Use this run as baseline" keeps the run so far.';
-  else{note=`Baseline: ${BASE.name}.`;if(BASE.key!==baseKey())note+=' Settings other than the AV mix have changed since, so the comparison mixes two things.';
+  let note;if(baseRun)note=`Running the baseline: ${fmt(t)} of ${fmt(s0+9000)}…`;
+  else if(!BASE)note='No baseline yet. "Run baseline" replays this seed and these settings without what you pick above (about 30 seconds); "Use this run as baseline" keeps the run so far.';
+  else{note=`Baseline: ${BASE.name}.`;if(BASE.key!==baseKey())note+=' Settings other than the driver mix have changed since, so the comparison mixes two things.';
     if(bs.length&&t>bs[bs.length-1][0])note+=` The baseline ends at ${fmt(bs[bs.length-1][0])}.`}
   $('bnote').textContent=note;drawSweep()}
 const SWL={peak:'peak trip, min',mean:'mean trip, min',hard:'hard brakes per veh-h',out:'veh/h out',wait:'max waiting'};
@@ -686,6 +760,53 @@ function drawSweep(){const dem=P.dem<=0.925?85:100,D=SWEEP[dem];if(!D)return;con
 seg('swm',v=>{swm=v;drawSweep()});
 new ResizeObserver(()=>{impDirty=true}).observe($('tcmp'));
 
+// ---------- follow-one-car panel ----------
+function follow(c){if(!c)return;FOL={id:c.id,car:c,pts:[[t,c.x,c.v,c.lane,c.nhb]],end:null,lab:runLabel(),startNb:c.nhb,startLc:c.nlc};folT=-1e9;$('fbody').hidden=false;updFollow()}
+$('fNew').onclick=()=>{let best=null;for(const a of lanes)for(const c of a)if(c.t0>=0&&c.exit<0&&c.x<600&&(!best||c.x<best.x))best=c;
+  if(!best)for(const a of lanes)for(const c of a)if(!best||c.x<best.x)best=c;follow(best)};
+$('fHere').onclick=()=>{let best=null,bd=1e9;for(const a of lanes)for(const c of a){const d=Math.abs(disp(c.x)-zc);if(d<bd){bd=d;best=c}}follow(best)};
+$('fStop').onclick=()=>{FOL=null;$('fbody').hidden=true;$('fnote').hidden=false};
+zm.addEventListener('click',e=>{if(baseRun||zm._W==null)return;const rc=zm.getBoundingClientRect(),x=e.clientX-rc.left,y=e.clientY-rc.top;
+  const mi=zm._a+(x-zm._pad)/(zm._W-2*zm._pad)*0.5,row=Math.floor((y-zm._top)/zm._lh),ln=P.dir==='N'?row:MAXL-1-row;
+  let best=null,bd=0.03;for(let i=0;i<MAXL;i++)for(const c of lanes[i]){const d=Math.abs(disp(c.x)-mi)+(i===ln?0:0.02);if(d<bd){bd=d;best=c}}
+  if(best)follow(best)});
+zm.style.cursor='pointer';
+const TYN=c=>c.truck?'Truck':c.av?{W:'Cautious AV',C:'Assertive AV',D:'Wave-damping AV'}[c.av]:c.bh==='K'?'Lane camper':c.bh==='V'?`Weaver (aggressiveness ${c.g.toFixed(1)})`:'Typical driver';
+function tAt(p,s){if(!p.length||s<p[0][1]-1)return null;for(let k=1;k<p.length;k++)if(p[k][1]>=s){const a=p[k-1],b=p[k],f=b[1]>a[1]?(s-a[1])/(b[1]-a[1]):0;return a[0]+f*(b[0]-a[0])}return null}
+function summ(p,s0,s1){const tA=tAt(p,s0),tB=tAt(p,s1);if(tA==null||tB==null||tB<=tA)return null;let lc=0,slow=0,h0=null,h1=null;
+  for(let k=1;k<p.length;k++){const a=p[k-1],b=p[k];if(b[1]<s0||a[1]>s1)continue;if(h0==null)h0=a[4];h1=b[4];if(a[3]!==b[3])lc++;if(b[2]<20*MPH)slow+=b[0]-a[0]}
+  return{tt:tB-tA,sp:(s1-s0)/(tB-tA)/MPH,lc,hb:h1-h0,slow}}
+function freeFlow(s0,s1){let tt=0;for(let s=s0;s<s1;s+=50)tt+=Math.min(50,s1-s)/limitAt(s);return tt}
+const spdPts=p=>p.map(r=>[r[1]/MI,r[2]/MPH]),lanePts=p=>{const o=[];p.forEach((r,k)=>{if(k&&r[3]!==p[k-1][3])o.push([r[1]/MI,MAXL-1-p[k-1][3]]);o.push([r[1]/MI,MAXL-1-r[3]])});return o};
+function updFollow(){if(!FOL)return;$('fbody').hidden=false;$('fnote').hidden=true;const F=FOL,c=F.car,p=F.pts,from=P.dir==='N'?'I-35':'Loop 1604';
+  let dl='';
+  if(c){dl+=`<dt>Driver</dt><dd>${TYN(c)}</dd><dt>Wants</dt><dd>${Math.round(c.f*limitAt(Math.min(c.x,L-1))/MPH)} mph, ${c.T.toFixed(1)} s gap</dd>`}
+  if(!c&&!p.length)dl+=`<dt>Status</dt><dd>Waiting for this driver to enter in this run…</dd>`;
+  else if(c&&!F.end){const n=countAt(c.x);dl+=`<dt>Now</dt><dd>${Math.round(c.v/MPH)} mph, lane ${c.lane+1} of ${n} (1 = left), near ${nearName(disp(c.x))}</dd>`}
+  else if(F.end)dl+=`<dt>Left via</dt><dd>${F.end.how} at ${fmt(F.end.t)}</dd>`;
+  if(p.length>1){const s0=p[0][1],s1=p[p.length-1][1],S=summ(p,s0,s1)||{tt:p[p.length-1][0]-p[0][0],lc:0,hb:0,slow:0};
+    dl+=`<dt>${F.end?'Trip':'Trip so far'}</dt><dd>${(s1/MI-s0/MI).toFixed(1)} mi in ${mmss(S.tt)}${s0>300?` (followed from mile ${(s0/MI).toFixed(1)})`:''}</dd>`
+      +`<dt>At the limit</dt><dd>${mmss(freeFlow(s0,s1))}, so ${mmss(Math.max(0,S.tt-freeFlow(s0,s1)))} of delay</dd>`
+      +`<dt>Lane changes</dt><dd>${S.lc}</dd><dt>Hard brakes</dt><dd>${S.hb}</dd><dt>Under 20 mph</dt><dd>${mmss(S.slow)}</dd>`}
+  $('fdl').innerHTML=dl;
+  // comparison with the same driver in other runs, over the stretch all of them covered
+  const runs=[['This run',p,'#f2c230',[],F.lab],...(F.prev?[['Before restart',F.prev.pts,'#c9d1cc',[5,4],F.prev.lab]]:[]),...(F.base?[['Baseline',F.base.pts,'#ffffff',[2,3],F.base.lab]]:[])];
+  const ok=runs.filter(r=>r[1].length>1);let thead='',tbody='';
+  if(ok.length>1){const s0=Math.max(...ok.map(r=>r[1][0][1])),s1=Math.min(...ok.map(r=>r[1][r[1].length-1][1]));
+    if(s1-s0>400){const S=ok.map(r=>summ(r[1],s0,s1));
+      thead=`<tr><th>Mile ${(s0/MI).toFixed(1)}–${(s1/MI).toFixed(1)}</th>${ok.map(r=>`<th class="n" title="${r[4]}">${r[0]}</th>`).join('')}</tr>`;
+      const row=(nm,f)=>`<tr><td>${nm}</td>${S.map(x=>`<td class="n">${x?f(x):'–'}</td>`).join('')}</tr>`;
+      tbody=row('Time',x=>mmss(x.tt))+row('Average mph',x=>Math.round(x.sp))+row('Lane changes',x=>x.lc)+row('Hard brakes',x=>x.hb)+row('Under 20 mph',x=>mmss(x.slow));
+      tbody+=`<tr><td colspan="${ok.length+1}" style="color:#aeb6b1">${ok.map(r=>r[0]+': '+r[4]).join(' · ')}</td></tr>`}}
+  $('fcmp').tHead.innerHTML=thead;$('fcmp').tBodies[0].innerHTML=tbody;
+  const xe=L/MI,xt=[];for(let v=0;v<=xe;v+=2)xt.push(v);
+  chart($('fch'),{x0:0,x1:xe,y0:0,y1:80,xt,xf:v=>v+' mi',yf:v=>v+'',ylab:'mph, miles from '+from,
+    series:runs.slice().reverse().map(r=>({pts:spdPts(r[1]),col:r[2],dash:r[3],w:r[0]==='This run'?2.4:1.6})),leg:runs.map(r=>[r[0],r[2],r[3]])});
+  chart($('flc'),{x0:0,x1:xe,y0:-0.5,y1:MAXL-0.5,xt,xf:v=>v+' mi',yf:v=>Number.isInteger(v)?'L'+(MAXL-v):'',ylab:'lane (L1 = left)',
+    series:runs.slice().reverse().map(r=>({pts:lanePts(r[1]),col:r[2],dash:r[3],w:r[0]==='This run'?2:1.4}))});
+}
+new ResizeObserver(()=>{folT=-1e9}).observe($('fch'));
+
 // ---------- loop ----------
 let lastF=performance.now(),acc=0;
 function frame(now){
@@ -693,17 +814,19 @@ function frame(now){
   if(ffTarget!==null){const end=performance.now()+30;let n=0;while(t<ffTarget-1e-6&&(n%40||performance.now()<end)){step();n++}
     if(t>=ffTarget-1e-6){ffTarget=null;acc=0;if(ffDone){const f=ffDone;ffDone=null;f()}}}
   else if(running){acc+=dt*P.speed;let n=0;while(acc>=DT&&n<160){step();acc-=DT;n++}if(n>=160)acc=0}
+  if(FOL&&FOL.car&&!FOL.end&&!baseRun&&$('fcam').checked)zc=clamp(disp(FOL.car.x),0.25,DISP-0.25);
   maxT=Math.max(maxT,t);$('clock').textContent=fmt(t);drawStrip();drawZoom();scrubUI();
   if(Math.abs(t-impT)>=10||impDirty){impT=t;impDirty=false;updImpact()}
+  if(FOL&&!baseRun&&(Math.abs(t-folT)>=2||!running)){if(Math.abs(t-folT)>=0.5){folT=t;updFollow()}}
   requestAnimationFrame(frame);
 }
 
 // ---------- controls ----------
 function seg(id,cb){const el=$(id);el.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;el.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b));cb(b.dataset.v);save()})}
 function setSeg(id,v){$(id).querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x.dataset.v===String(v)))}
-seg('spd',v=>P.speed=+v);seg('dir',v=>{P.dir=v;reset()});seg('per',v=>{P.per=v;reset()});seg('day',v=>{P.day=v;plan()});
+seg('spd',v=>P.speed=+v);seg('dir',v=>{P.dir=v;FOL=null;$('fbody').hidden=true;$('fnote').hidden=false;reset()});seg('per',v=>{P.per=v;FOL=null;$('fbody').hidden=true;$('fnote').hidden=false;reset()});seg('day',v=>{P.day=v;plan()});
 $('play').onclick=()=>{running=!running;$('play').textContent=running?'Pause':'Play'};$('reset').onclick=reset;
-const R=[['dem',v=>{P.dem=v/100;impDirty=true;return v+'%'}],['var',v=>{P.variety=v;return v.toFixed(1)}],['noi',v=>{P.noise=v;return v.toFixed(1)}],['trk',v=>{P.truck=v/100;return v+'%'}],['avw',v=>{P.avw=v/100;capAV('avw');avSync();return v+'%'}],['avc',v=>{P.avc=v/100;capAV('avc');avSync();return v+'%'}],['avd',v=>{P.avd=v/100;capAV('avd');avSync();return v+'%'}],['rt',v=>{P.react=v;return v.toFixed(1)+' s'}],['mr',v=>{P.mrate=v;return v+' veh/h'}],['lat',v=>{P.alat=v;if(CURV)renderCurves();return(v/9.81).toFixed(2)+' g'}]];
+const R=[['dem',v=>{P.dem=v/100;impDirty=true;return v+'%'}],['var',v=>{P.variety=v;return v.toFixed(1)}],['noi',v=>{P.noise=v;return v.toFixed(1)}],['trk',v=>{P.truck=v/100;return v+'%'}],['avw',v=>{P.avw=v/100;capAV('avw');avSync();return v+'%'}],['avc',v=>{P.avc=v/100;capAV('avc');avSync();return v+'%'}],['avd',v=>{P.avd=v/100;capAV('avd');avSync();return v+'%'}],['rt',v=>{P.react=v;return v.toFixed(1)+' s'}],['mr',v=>{P.mrate=v;return v+' veh/h'}],['lat',v=>{P.alat=v;if(CURV)renderCurves();return(v/9.81).toFixed(2)+' g'}],['camp',v=>{P.camp=v/100;return v+'%'}],['weave',v=>{P.weave=v/100;return v+'%'}],['wag',v=>{P.wagg=v;return v.toFixed(1)}]];
 // the AV shares can't add up to more than 100%: trim the other sliders, in order
 function capAV(k){let over=Math.round((P.avw+P.avc+P.avd-1)*100);for(const o of['avw','avc','avd']){if(o===k||over<=0)continue;const cur=Math.round(P[o]*100),take=Math.min(cur,over);P[o]=(cur-take)/100;over-=take;if($(o)){$(o).value=cur-take;$(o+'O').textContent=(cur-take)+'%'}}}
 const RF={};R.forEach(([id,f])=>{RF[id]=f;const el=$(id),o=$(id+'O');const up=()=>o.textContent=f(+el.value);el.addEventListener('input',()=>{up();save()});up()});
@@ -726,17 +849,19 @@ const PRE=[
   {t:'One car in five is a cautious AV',d:'20% Waymo-style vehicles among the same evening traffic. Does a minority of long-gap, wobble-free drivers damp the waves? Close-up shows them in cyan.',s:{dir:'N',per:'pm',avw:20},z:7.9},
   {t:'One car in five is an assertive AV',d:'20% Cybercab-style vehicles instead: no wobble, but shorter gaps. More capacity, or less damping?',s:{dir:'N',per:'pm',avc:20},z:7.9},
   {t:'One car in five damps waves',d:'20% CIRCLES-style vehicles: same gaps as people, but they coast into slowdowns instead of braking late.',s:{dir:'N',per:'pm',avd:20},z:7.9},
+  {t:'One driver in six camps in a lane',d:'15% of drivers pick a lane with open road and stay there whoever passes them. Do the left lanes clog, and does passing on the right add weaving?',s:{dir:'N',per:'pm',camp:15},z:7.9},
+  {t:'One driver in ten weaves',d:'10% aggressive weavers (1.5×): faster, closer, cutting into small gaps. Follow one and see what it gains, then run the no-rule-breakers baseline.',s:{dir:'N',per:'pm',weave:10,wagg:1.5},z:7.9},
   {t:'Ramp meters on',d:'Meters on every local entrance at 900 vehicles an hour per lane. Smoother mainline, longer ramp queues: where does the delay go?',s:{dir:'N',per:'pm',meter:true},z:1.0}];
 $('presets').innerHTML=PRE.map((p,k)=>`<button class="pre" data-k="${k}"><i>${k+1}</i><b>${p.t}</b><span>${p.d}</span></button>`).join('');
 $('presets').addEventListener('click',e=>{const b=e.target.closest('.pre');if(!b)return;const pr=PRE[+b.dataset.k],s=pr.s;
-  P.dir=s.dir;P.per=s.per;P.day='wk';setSeg('dir',s.dir);setSeg('per',s.per);setSeg('day','wk');setR('var',s.variety??1);setR('noi',s.noise??0.3);setR('avw',s.avw??0);setR('avc',s.avc??0);setR('avd',s.avd??0);setR('rt',s.react??0.6);setR('mr',900);P.meter=!!s.meter;$('mtr').checked=P.meter;setR('trk',6);setR('dem',100);
+  P.dir=s.dir;P.per=s.per;P.day='wk';setSeg('dir',s.dir);setSeg('per',s.per);setSeg('day','wk');setR('var',s.variety??1);setR('noi',s.noise??0.3);setR('avw',s.avw??0);setR('avc',s.avc??0);setR('avd',s.avd??0);setR('rt',s.react??0.6);setR('mr',900);P.meter=!!s.meter;$('mtr').checked=P.meter;setR('trk',6);setR('dem',100);setR('camp',s.camp??0);setR('weave',s.weave??0);setR('wag',s.wagg??1);
   P.curves=s.curves??true;$('crv').checked=P.curves;zc=pr.z;reset();save();running=true;$('play').textContent='Pause';document.querySelector('.road').scrollIntoView({behavior:'smooth'})});
 
 // ---------- state in the URL ----------
 // e.g. #seed=4821&dir=S&per=am&dem=110&var=0&noi=0&crv=0&z=11.6&cr=N10:900  (defaults are left out)
-const DEF={dir:'N',per:'pm',day:'wk',dem:100,var:1,noi:0.3,trk:6,avw:0,avc:0,avd:0,rt:0.6,mtr:0,mr:900,crv:1,lat:2.2,z:7.7};
+const DEF={dir:'N',per:'pm',day:'wk',dem:100,var:1,noi:0.3,trk:6,avw:0,avc:0,avd:0,rt:0.6,mtr:0,mr:900,crv:1,lat:2.2,camp:0,weave:0,wag:1,z:7.7};
 function toHash(){
-  const o={seed:P.seed,dir:P.dir,per:P.per,day:P.day,dem:Math.round(P.dem*100),var:+P.variety.toFixed(1),noi:+P.noise.toFixed(1),trk:Math.round(P.truck*100),avw:Math.round(P.avw*100),avc:Math.round(P.avc*100),avd:Math.round(P.avd*100),rt:+P.react.toFixed(1),mtr:P.meter?1:0,mr:P.mrate,crv:P.curves?1:0,lat:+P.alat.toFixed(1),z:+zc.toFixed(2)};
+  const o={seed:P.seed,dir:P.dir,per:P.per,day:P.day,dem:Math.round(P.dem*100),var:+P.variety.toFixed(1),noi:+P.noise.toFixed(1),trk:Math.round(P.truck*100),avw:Math.round(P.avw*100),avc:Math.round(P.avc*100),avd:Math.round(P.avd*100),rt:+P.react.toFixed(1),mtr:P.meter?1:0,mr:P.mrate,crv:P.curves?1:0,lat:+P.alat.toFixed(1),camp:Math.round(P.camp*100),weave:Math.round(P.weave*100),wag:+P.wagg.toFixed(1),z:+zc.toFixed(2)};
   const parts=[];for(const k in o)if(k==='seed'||o[k]!==DEF[k])parts.push(k+'='+o[k]);
   const cr=[];for(const d of['N','S'])GEO[d].curves.forEach((c,k)=>{if(c[2]!==ORIGR[d][k])cr.push(d+k+':'+c[2])});
   if(cr.length)parts.push('cr='+cr.join(','));
@@ -755,7 +880,7 @@ function fromHash(){
   P.curves=num('crv',1)!==0;$('crv').checked=P.curves;
   for(const d of['N','S'])GEO[d].curves.forEach((c,k)=>c[2]=ORIGR[d][k]);
   for(const e of(q.cr||'').split(',')){const m=/^([NS])(\d+):(\d+)$/.exec(e);if(m){const c=GEO[m[1]].curves[+m[2]];if(c)c[2]=clamp(+m[3],200,10000)}}
-  setR('lat',num('lat',DEF.lat));
+  setR('lat',num('lat',DEF.lat));setR('camp',num('camp',DEF.camp));setR('weave',num('weave',DEF.weave));setR('wag',num('wag',DEF.wag));
   zc=clamp(num('z',DEF.z),0.25,DISP-0.25);$('seed').value=P.seed;
 }
 function setSeed(v){P.seed=v;$('seed').value=v;reset();save()}
