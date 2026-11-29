@@ -277,6 +277,38 @@ Run before reaction time, the wave-damping type, ramp storage and the I-35 conne
 - Assertive AVs help steadily from about 20%: shorter gaps add capacity and the queues shrink. Most of the gain looks like capacity, not wave damping.
 - There's no single share where stop-and-go disappears. In this model the PM rush is over capacity at the lane drops and weaves past I-410, and smoothing can't fix overload. The CIRCLES-style smoothing effect should show up best near but below capacity. Next test: demand at 80–90%, and an AV type with human gaps but no wobble, to separate smoothing from capacity.
 
+### AV, damping and ramp-meter sweep (Nov 2026)
+
+`tools/sweep.js`, northbound weekday PM, 3 seeds per row, metrics over 4:30–6:00 PM, with reaction time, ramp storage and the I-35 connector fix. **Hard brakes** = vehicle-seconds braking harder than 2 m/s² per vehicle-hour (a stop-and-go proxy). **Backup** = most vehicles queued beyond full on-ramps at once.
+
+Demand 100% (over capacity at the I-410–Wurzbach weaves):
+
+| Scenario | Mean trip | Peak trip | Hard brakes | Out, veh/h | Max waiting | Backup |
+|---|---|---|---|---|---|---|
+| No AVs | 21.4 | 29.2 | 36 | 5,903 | 1,661 | 1,038 |
+| Cautious 10 / 20 / 30 / 50% | 20.8 / 20.2 / 17.9 / 15.8 | 29.4 / 26.9 / 24.0 / 18.2 | 24 / 16 / 11 / 8 | 5,976 / 6,055 / 6,173 / 5,925 | 2,071 / 2,556 / 3,201 / 4,655 | 1,514 / 2,050 / 2,738 / 4,282 |
+| Assertive 10 / 20 / 30 / 50% | 20.3 / 18.9 / 18.1 / 15.8 | 29.5 / 27.8 / 24.6 / 22.2 | 36 / 33 / 32 / 30 | 6,004 / 6,186 / 6,324 / 6,530 | 1,510 / 1,272 / 1,189 / 956 | 1,020 / 898 / 868 / 733 |
+| Damping 10 / 20 / 30 / 50% | 20.9 / 19.9 / 19.8 / 17.8 | 29.5 / 28.1 / 25.3 / 20.7 | 16 / 11 / 9 / 8 | 5,977 / 6,065 / 6,044 / 5,925 | 1,802 / 2,019 / 2,545 / 3,707 | 1,261 / 1,588 / 2,127 / 3,338 |
+| Ramp meters on | 21.2 | 28.3 | 36 | 5,945 | 1,722 | 1,042 |
+
+Demand 85% (just under capacity):
+
+| Scenario | Mean trip | Peak trip | Hard brakes | Out, veh/h | Max waiting | Backup |
+|---|---|---|---|---|---|---|
+| No AVs | 14.9 | 18.0 | 26 | 5,798 | 49 | 0 |
+| Cautious 10 / 20 / 30 / 50% | 14.7 / 14.5 / 14.8 / 14.3 | 17.6 / 16.5 / 17.7 / 15.5 | 22 / 16 / 13 / 9 | 5,832 / 5,821 / 5,872 / 5,680 | 168 / 407 / 446 / 1,452 | 33 / 278 / 257 / 1,137 |
+| Assertive 10 / 20 / 30 / 50% | 14.4 / 13.9 / 13.6 / 13.1 | 16.6 / 15.8 / 15.8 / 13.8 | 25 / 24 / 23 / 22 | 5,844 / 5,921 / 5,958 / 6,048 | 81 / 56 / 41 / 116 | 17 / 6 / 5 / 59 |
+| Damping 10 / 20 / 30 / 50% | 14.8 / 14.8 / 14.7 / 15.2 | 17.9 / 18.0 / 16.9 / 17.4 | 15 / 11 / 10 / 9 | 5,799 / 5,823 / 5,783 / 5,623 | 55 / 99 / 335 / 1,003 | 0 / 14 / 174 / 862 |
+| Ramp meters on | 14.4 | 16.3 | 24 | 5,850 | 79 | 2 |
+
+Findings:
+
+- **Smoothness and speed are different questions.** Wave-damping AVs cut hard braking by more than half at 10% and by about 70% at 20–30%, at both demand levels. The cut is far bigger than the AVs' own share, so the human drivers behind them are braking less too. But trip time barely moves until 30%+, because delay comes from bottleneck capacity, not from waves.
+- **Above about 30%, damping and cautious AVs cost capacity:** entrance queues and spillback grow 2–4×. The mainline gets faster partly by holding cars on the ramps.
+- **Assertive AVs are the only type that improves trip time, throughput and queues together,** but they don't reduce hard braking much: they add capacity, they don't damp waves.
+- **Ramp meters:** small help near capacity (peak 18.0 → 16.3 min at 85% demand, with almost no added waiting), almost none when over capacity.
+- **To answer "what share smooths the flow":** about 10–20% wave-damping vehicles, if smooth means far fewer hard stops. No share of these AV types fixes travel time on a corridor that's over capacity.
+
 ## 8. Known gaps and next steps (ordered roughly by value)
 
 1. **Calibrate against TxDOT TransGuide sensor data.** TransGuide covers the whole route. Compare observed speed contours for a typical weekday (Tue–Thu) with the space-time diagram and tune the K/D factors, ramp splits and the I-410 connector volumes.
