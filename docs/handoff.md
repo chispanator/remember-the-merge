@@ -239,9 +239,9 @@ Results below are from single random runs; treat them as directional.
 4. **Script the OSM extraction** (§6) to generate corridor JSON automatically from a bounding box and `ref`.
 5. **Ramp storage limits:** cap the visible ramp queue at physical storage and show spillback as a separate counter.
 6. **Not modeled:** frontage roads, HOV lanes north of Evans, ramp metering, incidents, weather, lane-specific speed limits.
-7. **Reproducibility:** add a seeded RNG (the code currently uses `Math.random`), so A/B comparisons such as curves on/off run on identical demand.
+7. ~~**Reproducibility:** add a seeded RNG~~ **Done.** Seeded mulberry32 streams: one per entry point (upstream end, each on-ramp) plus one per car, so the nth car from a given ramp is the same driver in every run with the same seed, even when the scenarios differ (e.g. curves on/off). A run diverges only through the cars' own behavior. Mid-run slider changes or brake taps naturally break exact replay.
 8. **Average several runs:** add a headless batch mode that runs N seeds and reports mean and spread of peak trip time.
-9. **State in the URL:** encode settings in `location.hash` so a specific scenario can be shared by link.
+9. ~~**State in the URL**~~ **Done.** `#seed=4821&dir=S&per=am&dem=120&var=0&noi=0&crv=0&z=11.6&cr=S3:900`. Defaults are omitted; `seed` is always written. `cr` lists edited curve radii as `<dir><index in GEO>:<feet>`. Editing the hash in the address bar reloads the scenario.
 10. **Performance:** fine at about 4,000 cars. For multiple corridors, move the simulation into a Web Worker.
 
 ## 9. Code map (`index.html` script)
@@ -258,6 +258,8 @@ Results below are from single random runs; treat them as directional.
 | `sample()` | Space-time column, trip time (median of through trips in the last 10 min, else a snapshot estimate), sparkline, stats |
 | `drawStrip()`, `drawZoom()`, `drawST()`, `drawSpark()` | Rendering (canvas, device-pixel-ratio aware) |
 | `PRE` | Experiment presets |
+| `hash32()`, `rnd()`, `gauss()` | Seeded randomness; streams live on `INIT`, `ENTRY`, each ramp (`r.rng`) and each car (`c.rng`) |
+| `toHash()`, `fromHash()`, `save()` | Scenario state in `location.hash` |
 
 ### Testing approach used
 

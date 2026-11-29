@@ -67,6 +67,10 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--yel);outline-of
 .rng output{font-weight:800;font-variant-numeric:tabular-nums;white-space:nowrap;text-align:right}
 .rng small{grid-column:1/-1;color:var(--mute);font-size:13px;line-height:1.35}
 input[type=range]{grid-column:1/-1;width:100%;accent-color:var(--sign);height:30px}
+#seedrow{display:flex;flex-wrap:wrap;gap:8px 10px;align-items:center;margin:0 0 8px}
+#seedrow label{font-size:15px}
+#seed{width:7em;font:16px Overpass,system-ui,sans-serif;padding:7px 8px;border:1px solid var(--line);border-radius:4px;background:var(--bg);color:var(--ink);text-align:right;min-height:42px}
+.grp small.note{display:block;color:var(--mute);font-size:13px;line-height:1.35;margin:0 0 10px}
 .tog{display:flex;align-items:center;gap:10px;font-size:15px;min-height:40px;cursor:pointer}
 .tog input{width:22px;height:22px;accent-color:var(--sign)}
 #spark{width:100%;height:70px;display:block}
@@ -159,6 +163,12 @@ td input{width:5.5em;font:16px Overpass,system-ui,sans-serif;padding:5px 6px;bor
         <div class="rng"><label for="lat">Sideways force drivers accept</label><output id="latO">0.22 g</output><input type="range" id="lat" min="1" max="3.5" step="0.1" value="2.2"><small>Curve speed ≈ √(lateral acceleration × radius). Lower = more cautious.</small></div>
       </div>
       <div class="grp">
+        <p class="gl">Run</p>
+        <div id="seedrow"><label for="seed">Random seed</label><input type="number" id="seed" min="0" max="999999" step="1" inputmode="numeric"><button class="btn" id="newseed">New seed</button></div>
+        <small class="note">Same seed and settings give the same traffic, car for car. Restart replays it; experiments keep it, so A/B comparisons see identical demand.</small>
+        <button class="btn" id="copy">Copy link to this scenario</button>
+      </div>
+      <div class="grp">
         <button class="btn fill" id="tap">Tap the brakes in the close-up</button>
       </div>
     </aside>
@@ -224,12 +234,18 @@ const GEO={
 const STN=[[2112,80000],[2900,129380],[5400,138119],[6700,139941],[9100,120476],[10300,121661],[11500,98867],[13000,85176],[13950,176296],[19000,155645],[21900,158128],[23900,92059]];
 const LABELS=[[2112,'I-35',3],[3907,"St. Mary's",1],[5631,'Hildebrand',2],[8996,'Basse',2],[11287,'I-410',3],[14116,'Nakoma',2],[15891,'Wurzbach',3],[16973,'Bitters',1],[19216,'Brook Hollow',2],[21298,'Donella',1],[23000,'Loop 1604',3]];
 const PER={am:{start:6.5,peak:7.75,K:0.062},mid:{start:11,peak:null,K:0.05},pm:{start:15.75,peak:17.25,K:0.07}};
-const P={dir:'N',per:'pm',day:'wk',dem:1,speed:10,variety:1,noise:0.5,truck:0.06,smooth:0,curves:true,alat:2.2,bsafe:4};
+const P={seed:0,dir:'N',per:'pm',day:'wk',dem:1,speed:10,variety:1,noise:0.5,truck:0.06,smooth:0,curves:true,alat:2.2,bsafe:4};
 const $=id=>document.getElementById(id);
 const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
-let g2=null;const gauss=()=>{if(g2!==null){const r=g2;g2=null;return r}let u=0;while(!u)u=Math.random();const v=Math.random(),m=Math.sqrt(-2*Math.log(u));g2=m*Math.sin(2*Math.PI*v);return m*Math.cos(2*Math.PI*v)};
+// Seeded randomness. Each entry point (upstream end, each on-ramp) has its own stream, and each car carries its own,
+// so the nth car from a given ramp is the same driver in every run with the same seed, even when the scenarios differ.
+const hash32=(a,b)=>{let h=Math.imul((a>>>0)^0x9e3779b9,0x85ebca6b)^Math.imul((b>>>0)+0x632be5ab,0xc2b2ae35);h^=h>>>15;h=Math.imul(h,0x2c1b3c6d);h^=h>>>12;h=Math.imul(h,0x297a2d39);h^=h>>>15;return h>>>0};
+const rnd=o=>{let x=(o.s=(o.s+0x6D2B79F5)|0);x=Math.imul(x^x>>>15,x|1);x^=x+Math.imul(x^x>>>7,x|61);return((x^x>>>14)>>>0)/4294967296};
+const gauss=o=>{let u=0;while(!u)u=rnd(o);return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*rnd(o))};
+const newSeed=()=>Math.floor(Math.random()*1e6);
+const ORIGR={N:GEO.N.curves.map(c=>c[2]),S:GEO.S.curves.map(c=>c[2])};
 const dispNB=nb=>(nb-NB0)/MI;
-let G,L,LSEG,SPD,RAMPS,CURV,ENDS,q0,lanes,t,cred0,entryQ,outLog,trips,ttHist,sampleT=0,zc=7.7,running=true;
+let INIT,ENTRY,G,L,LSEG,SPD,RAMPS,CURV,ENDS,q0,lanes,t,cred0,entryQ,outLog,trips,ttHist,sampleT=0,zc=7.7,running=true;
 const absOf=s=>s+G.a;
 const disp=s=>dispNB(G.toNB(absOf(s)));
 const sOfDisp=mi=>{const nb=mi*MI+NB0;return(P.dir==='N'?nb:25640-nb)-G.a};
@@ -246,7 +262,7 @@ function plan(){
   LSEG=G.lanes.map(r=>[r[0]-G.a,r[1]-G.a,r[2]]);
   SPD=G.speed.map(r=>[r[0]-G.a,r[1]-G.a,r[2]*MPH]);
   RAMPS=G.ramps.map(r=>({s:r[0]-G.a,type:r[1],lanes:r[2],name:r[3],fwy:!!r[4],on:0,off:0,pOff:0,q:0,cred:0}));
-  RAMPS.forEach(r=>{r.disp=disp(r.s);r.add=countAt(r.s+10)>countAt(r.s-10)});
+  RAMPS.forEach((r,j)=>{r.disp=disp(r.s);r.add=countAt(r.s+10)>countAt(r.s-10);r.rng={s:hash32(P.seed,100+j)}});
   CURV=G.curves.map(c=>({s1:c[0]-G.a,s2:c[1]-G.a,R:c[2],name:c[3]}));
   CURV.forEach(c=>{const a=disp(c.s1),b=disp(c.s2);c.a=Math.min(a,b);c.b=Math.max(a,b)});
   ENDS=[];for(let i=0;i<MAXL;i++)ENDS.push([]);
@@ -264,14 +280,17 @@ function plan(){
 }
 function buildEnds(){}
 const laneEnd=(i,s)=>{if(i>=MAXL)return -1;for(const e of ENDS[i])if(e>s)return e;return Infinity};
-function assignExit(c){c.exit=-1;for(let j=0;j<RAMPS.length;j++){const r=RAMPS[j];if(r.type==='off'&&r.pOff>0&&r.s>c.x+300&&Math.random()<r.pOff){c.exit=j;return}}}
-function makeCar(x,lane,v){
-  const vr=P.variety,truck=Math.random()<P.truck,smooth=!truck&&Math.random()<P.smooth;
-  const c={x,v,lane,truck,smooth,len:truck?16:4.8,s0:2,f:clamp(1.07+0.06*vr*gauss(),0.85,1.3),
-    T:(smooth?1.3:clamp(1.2+0.3*vr*gauss(),0.7,2.4))+(truck?0.4:0),
-    a:truck?0.6:smooth?1.1:clamp(1.0+0.3*vr*gauss(),0.5,2),b:truck?1.3:clamp(1.6+0.3*vr*gauss(),1,2.5),
-    lat:clamp(1+0.18*vr*gauss(),0.6,1.5),pol:clamp(0.25+0.2*vr*gauss(),0,0.8),noise:0,cool:1+Math.random()*3,brakeT:0,acc:0,v0e:28,t0:-1};
-  assignExit(c);return c;
+function assignExit(c){c.exit=-1;for(let j=0;j<RAMPS.length;j++){const r=RAMPS[j];if(r.type==='off'&&r.pOff>0&&r.s>c.x+300&&rnd(c.rng)<r.pOff){c.exit=j;return}}}
+function makeCar(x,lane,v,src){
+  // a fixed number of draws per car, whatever the settings, so streams stay aligned across scenarios
+  const vr=P.variety,u1=rnd(src),u2=rnd(src),gf=gauss(src),gT=gauss(src),ga=gauss(src),gb=gauss(src),gl=gauss(src),gp=gauss(src);
+  const truck=u1<P.truck,smooth=!truck&&u2<P.smooth;
+  const c={x,v,lane,truck,smooth,len:truck?16:4.8,s0:2,f:clamp(1.07+0.06*vr*gf,0.85,1.3),
+    T:(smooth?1.3:clamp(1.2+0.3*vr*gT,0.7,2.4))+(truck?0.4:0),
+    a:truck?0.6:smooth?1.1:clamp(1.0+0.3*vr*ga,0.5,2),b:truck?1.3:clamp(1.6+0.3*vr*gb,1,2.5),
+    lat:clamp(1+0.18*vr*gl,0.6,1.5),pol:clamp(0.25+0.2*vr*gp,0,0.8),noise:0,cool:0,brakeT:0,acc:0,v0e:28,t0:-1,
+    rng:{s:hash32(rnd(src)*4294967296>>>0,7)}};
+  c.cool=1+rnd(c.rng)*3;assignExit(c);return c;
 }
 function v0eff(c){
   const lim=limitAt(c.x);let v0=c.truck?Math.min(lim*c.f,63*MPH):lim*c.f;
@@ -289,7 +308,7 @@ function accIn(c,i,ld){
 }
 const lb=(arr,x)=>{let lo=0,hi=arr.length;while(lo<hi){const m=(lo+hi)>>1;if(arr[m].x<x)lo=m+1;else hi=m}return lo};
 const idxOf=(arr,c)=>{const k=lb(arr,c.x);for(let j=Math.max(0,k-3);j<Math.min(arr.length,k+4);j++)if(arr[j]===c)return j;return arr.indexOf(c)};
-function moveCar(c,j){const own=lanes[c.lane];own.splice(idxOf(own,c),1);const tj=lanes[j];tj.splice(lb(tj,c.x),0,c);c.lane=j;c.cool=3+Math.random()*2}
+function moveCar(c,j){const own=lanes[c.lane];own.splice(idxOf(own,c),1);const tj=lanes[j];tj.splice(lb(tj,c.x),0,c);c.lane=j;c.cool=3+rnd(c.rng)*2}
 function mobil(c,j,bias,urgent){
   if(j<0||j>=MAXL||!exists(j,c.x)||!exists(j,c.x+40))return false;
   const tj=lanes[j],k=lb(tj,c.x),ln=tj[k],fn=tj[k-1],mg=urgent?0.8:2;
@@ -313,7 +332,7 @@ function tryLC(c){
   if(!noL&&mobil(c,c.lane-1,-0.1,false)){moveCar(c,c.lane-1);return}
   if(mobil(c,c.lane+1,rightEnds(c.lane+1)?-9:0.1,false))moveCar(c,c.lane+1);
 }
-function insertIn(lane,zs,ze,forced){
+function insertIn(lane,zs,ze,forced,src){
   if(!exists(lane,zs))return false;const le=laneEnd(lane,zs);ze=Math.min(ze,le-25);if(ze<=zs)return false;
   const l0=lanes[lane],k0=lb(l0,zs);let prev=l0[k0-1],best=null;
   for(let j=k0;;j++){const cur=l0[j],back=prev?prev.x:-1e9,front=cur?cur.x-cur.len:1e9,lo=Math.max(back+5,zs),hi=Math.min(front-2,ze);
@@ -323,37 +342,38 @@ function insertIn(lane,zs,ze,forced){
   const{prev:p,cur:q,x}=best;let v=p&&q?(p.v+q.v)/2:q?q.v:p?p.v:24;v=Math.min(v,25);
   const fg=forced?0.6:1;if(q&&q.x-q.len-x<fg*(1+0.3*v))return false;
   if(p&&(x-4.8-p.x<fg*(1+0.25*p.v)||idm(p,p.v0e,x-4.8-p.x,v)<(forced?-6:-4)))return false;
-  const c=makeCar(x,lane,v);c.v0e=v0eff(c);l0.splice(lb(l0,x),0,c);return true;
+  const c=makeCar(x,lane,v,src);c.v0e=v0eff(c);l0.splice(lb(l0,x),0,c);return true;
 }
 function tryMerge(r){
   const n=countAt(r.s+10);if(r.s+40>L)return false;
   const zs=r.s+(r.add?5:30),ze=r.s+(r.add?200:280);
-  const f=r.q>8;if(insertIn(n-1,zs,ze,f))return true;
-  return r.lanes>1&&insertIn(n-2,zs,ze,f);
+  const f=r.q>8;if(insertIn(n-1,zs,ze,f,r.rng))return true;
+  return r.lanes>1&&insertIn(n-2,zs,ze,f,r.rng);
 }
 function tryEnter(){
   const n=countAt(1);let best=0,bg=-1e9;
   for(let i=0;i<n;i++){const f=lanes[i][0],g=f?f.x-f.len:1e9;if(g>bg){bg=g;best=i}}
   const f=lanes[best][0],v=f?Math.min(27,f.v+1):27;
   if(bg<3+v*1.0)return false;
-  const c=makeCar(0,best,v);c.t0=t;lanes[best].unshift(c);return true;
+  const c=makeCar(0,best,v,ENTRY);c.t0=t;lanes[best].unshift(c);return true;
 }
 function reset(){
+  INIT={s:hash32(P.seed,1)};ENTRY={s:hash32(P.seed,2)};
   plan();lanes=[];for(let i=0;i<MAXL;i++)lanes.push([]);
   t=PER[P.per].start*3600;cred0=0;entryQ=0;outLog=[];trips=[];ttHist=[];sampleT=0;
   const fac=P.dem*factor(t);
-  for(let i=0;i<MAXL;i++){let s=30+Math.random()*30;while(s<L-30){const n=countAt(s);
-    if(i<n&&laneEnd(i,s)-s>80){const c=makeCar(s,i,25);c.v0e=v0eff(c);lanes[i].push(c)}
-    const per=Math.max(Q(s)*fac/Math.max(n,1),200)/3600;s+=Math.max(25/per,9)*(0.75+0.5*Math.random())}}
+  for(let i=0;i<MAXL;i++){let s=30+rnd(INIT)*30;while(s<L-30){const n=countAt(s);
+    if(i<n&&laneEnd(i,s)-s>80){const c=makeCar(s,i,25,INIT);c.v0e=v0eff(c);lanes[i].push(c)}
+    const per=Math.max(Q(s)*fac/Math.max(n,1),200)/3600;s+=Math.max(25/per,9)*(0.75+0.5*rnd(INIT))}}
   resetST();renderCurves();
 }
 function step(){
   t+=DT;const fac=P.dem*factor(t);
   for(let i=0;i<MAXL;i++){const arr=lanes[i];for(let k=0;k<arr.length;k++){const c=arr[k];c.v0e=v0eff(c);c.acc=accIn(c,i,arr[k+1])}}
-  for(let i=0;i<MAXL;i++){for(const c of lanes[i].slice()){c.cool-=DT;if(c.cool<=0){c.cool=0.7+Math.random()*0.6;tryLC(c)}}}
+  for(let i=0;i<MAXL;i++){for(const c of lanes[i].slice()){c.cool-=DT;if(c.cool<=0){c.cool=0.7+rnd(c.rng)*0.6;tryLC(c)}}}
   for(let i=0;i<MAXL;i++){const arr=lanes[i];
     for(const c of arr){let a=c.acc;
-      if(!c.smooth&&P.noise>0){c.noise=c.noise*0.96+0.28*gauss()*P.noise*0.5;a+=c.noise}
+      if(!c.smooth&&P.noise>0){c.noise=c.noise*0.96+0.28*gauss(c.rng)*P.noise*0.5;a+=c.noise}
       if(c.brakeT>0){c.brakeT-=DT;a=Math.min(a,-3.5)}
       a=Math.max(a,-9);const nv=Math.max(0,c.v+a*DT);c.x+=(c.v+nv)/2*DT;c.v=nv}
     for(let k=arr.length-2;k>=0;k--){const ld=arr[k+1],lim=ld.x-ld.len-0.3;if(arr[k].x>lim){arr[k].x=lim;arr[k].v=Math.min(arr[k].v,ld.v)}}}
@@ -466,7 +486,7 @@ function drawZoom(){
   ctx.textAlign='left';ctx.textBaseline='bottom';ctx.fillStyle='#fff';ctx.font='700 13px Overpass,sans-serif';ctx.fillText(`Close-up near ${nearName(zc)}`,pad,14);
 }
 const nearName=mi=>{let best='',bd=1e9;for(const[nb,nm]of LABELS){const d=Math.abs(dispNB(nb)-mi);if(d<bd){bd=d;best=nm}}return best};
-sc.addEventListener('click',e=>{const rc=sc.getBoundingClientRect(),x=e.clientX-rc.left,pad=sc._pad||40,W=sc._W||rc.width;zc=clamp((x-pad)/(W-2*pad)*DISP,0.25,DISP-0.25)});
+sc.addEventListener('click',e=>{const rc=sc.getBoundingClientRect(),x=e.clientX-rc.left,pad=sc._pad||40,W=sc._W||rc.width;zc=clamp((x-pad)/(W-2*pad)*DISP,0.25,DISP-0.25);save()});
 
 // ---------- stats + sparkline ----------
 const fmt=s=>{let h=Math.floor(s/3600)%24,m=Math.floor(s/60)%60;const ap=h>=12?'PM':'AM';h=h%12||12;return`${h}:${String(m).padStart(2,'0')} ${ap}`};
@@ -497,21 +517,21 @@ function frame(now){
 }
 
 // ---------- controls ----------
-function seg(id,cb){const el=$(id);el.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;el.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b));cb(b.dataset.v)})}
+function seg(id,cb){const el=$(id);el.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;el.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b));cb(b.dataset.v);save()})}
 function setSeg(id,v){$(id).querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x.dataset.v===String(v)))}
 seg('spd',v=>P.speed=+v);seg('dir',v=>{P.dir=v;reset()});seg('per',v=>{P.per=v;reset()});seg('day',v=>{P.day=v;plan()});
 $('play').onclick=()=>{running=!running;$('play').textContent=running?'Pause':'Play'};$('reset').onclick=reset;
 const R=[['dem',v=>{P.dem=v/100;return v+'%'}],['var',v=>{P.variety=v;return v.toFixed(1)}],['noi',v=>{P.noise=v;return v.toFixed(1)}],['trk',v=>{P.truck=v/100;return v+'%'}],['smo',v=>{P.smooth=v/100;return v+'%'}],['lat',v=>{P.alat=v;if(CURV)renderCurves();return(v/9.81).toFixed(2)+' g'}]];
-const RF={};R.forEach(([id,f])=>{RF[id]=f;const el=$(id),o=$(id+'O');const up=()=>o.textContent=f(+el.value);el.addEventListener('input',up);up()});
-function setR(id,v){$(id).value=v;$(id+'O').textContent=RF[id](+v)}
-$('crv').onchange=e=>{P.curves=e.target.checked;drawST()};
+const RF={};R.forEach(([id,f])=>{RF[id]=f;const el=$(id),o=$(id+'O');const up=()=>o.textContent=f(+el.value);el.addEventListener('input',()=>{up();save()});up()});
+function setR(id,v){$(id).value=v;$(id+'O').textContent=RF[id](+$(id).value)}
+$('crv').onchange=e=>{P.curves=e.target.checked;drawST();save()};
 $('tap').onclick=()=>{let best=null,bd=1e9;for(const arr of lanes)for(const c of arr){const d=Math.abs(disp(c.x)-zc);if(d<bd&&c.v>10){bd=d;best=c}}if(best)best.brakeT=4};
 const cspd=R=>Math.round(Math.sqrt(P.alat*R*FT)/MPH)+' mph';
 function renderCurves(){
   const rows=CURV.map((c,k)=>({c,k})).sort((x,y)=>x.c.a-y.c.a);
   $('ctab').tBodies[0].innerHTML=rows.map(({c,k},i)=>`<tr><td>${i+1}</td><td>${c.name}</td><td class="n">${((c.a+c.b)/2).toFixed(1)}</td><td class="n"><input type="number" min="200" max="10000" step="25" value="${c.R}" data-k="${k}" aria-label="Radius of curve ${i+1} in feet"></td><td class="n" id="cs${k}">${cspd(c.R)}</td></tr>`).join('');
 }
-$('ctab').addEventListener('input',e=>{const k=+e.target.dataset.k,v=+e.target.value;if(!(v>=200))return;CURV[k].R=v;G.curves[k][2]=v;$('cs'+k).textContent=cspd(v)});
+$('ctab').addEventListener('input',e=>{const k=+e.target.dataset.k,v=+e.target.value;if(!(v>=200))return;CURV[k].R=v;G.curves[k][2]=v;$('cs'+k).textContent=cspd(v);save()});
 const PRE=[
   {t:'Weekday PM, Nakoma to Wurzbach',d:'Northbound, the road narrows to 3 lanes past I-410, then two I-410 ramps add lanes that the Nakoma and Wurzbach exits take away, on a 1,100 ft curve.',s:{dir:'N',per:'pm'},z:7.9},
   {t:'Same rush, curves switched off',d:'Same traffic and weaving, but drivers ignore geometry. Compare the trip-time line.',s:{dir:'N',per:'pm',curves:false},z:7.9},
@@ -522,8 +542,41 @@ const PRE=[
 $('presets').innerHTML=PRE.map((p,k)=>`<button class="pre" data-k="${k}"><i>${k+1}</i><b>${p.t}</b><span>${p.d}</span></button>`).join('');
 $('presets').addEventListener('click',e=>{const b=e.target.closest('.pre');if(!b)return;const pr=PRE[+b.dataset.k],s=pr.s;
   P.dir=s.dir;P.per=s.per;P.day='wk';setSeg('dir',s.dir);setSeg('per',s.per);setSeg('day','wk');setR('var',s.variety??1);setR('noi',s.noise??0.5);setR('smo',s.smooth??0);setR('trk',6);setR('dem',100);
-  P.curves=s.curves??true;$('crv').checked=P.curves;zc=pr.z;reset();running=true;$('play').textContent='Pause';document.querySelector('.road').scrollIntoView({behavior:'smooth'})});
-reset();sizeST();requestAnimationFrame(frame);
+  P.curves=s.curves??true;$('crv').checked=P.curves;zc=pr.z;reset();save();running=true;$('play').textContent='Pause';document.querySelector('.road').scrollIntoView({behavior:'smooth'})});
+
+// ---------- state in the URL ----------
+// e.g. #seed=4821&dir=S&per=am&dem=110&var=0&noi=0&crv=0&z=11.6&cr=N10:900  (defaults are left out)
+const DEF={dir:'N',per:'pm',day:'wk',dem:100,var:1,noi:0.5,trk:6,smo:0,crv:1,lat:2.2,z:7.7};
+function toHash(){
+  const o={seed:P.seed,dir:P.dir,per:P.per,day:P.day,dem:Math.round(P.dem*100),var:+P.variety.toFixed(1),noi:+P.noise.toFixed(1),trk:Math.round(P.truck*100),smo:Math.round(P.smooth*100),crv:P.curves?1:0,lat:+P.alat.toFixed(1),z:+zc.toFixed(2)};
+  const parts=[];for(const k in o)if(k==='seed'||o[k]!==DEF[k])parts.push(k+'='+o[k]);
+  const cr=[];for(const d of['N','S'])GEO[d].curves.forEach((c,k)=>{if(c[2]!==ORIGR[d][k])cr.push(d+k+':'+c[2])});
+  if(cr.length)parts.push('cr='+cr.join(','));
+  return'#'+parts.join('&');
+}
+let saveT=0;
+function save(){clearTimeout(saveT);saveT=setTimeout(()=>{const h=toHash();if(location.hash!==h)history.replaceState(null,'',h)},250)}
+function fromHash(){
+  const q={};for(const kv of location.hash.replace(/^#/,'').split('&')){const i=kv.indexOf('=');if(i>0)q[decodeURIComponent(kv.slice(0,i))]=decodeURIComponent(kv.slice(i+1))}
+  const num=(k,d)=>{const v=parseFloat(q[k]);return isFinite(v)?v:d};
+  P.seed=q.seed!==undefined&&isFinite(parseInt(q.seed))?clamp(parseInt(q.seed),0,999999):newSeed();
+  P.dir=q.dir==='S'?'S':'N';P.per=['am','mid','pm'].includes(q.per)?q.per:'pm';P.day=q.day==='avg'?'avg':'wk';
+  setSeg('dir',P.dir);setSeg('per',P.per);setSeg('day',P.day);
+  setR('dem',num('dem',DEF.dem));setR('var',num('var',DEF.var));setR('noi',num('noi',DEF.noi));setR('trk',num('trk',DEF.trk));setR('smo',num('smo',DEF.smo));
+  P.curves=num('crv',1)!==0;$('crv').checked=P.curves;
+  for(const d of['N','S'])GEO[d].curves.forEach((c,k)=>c[2]=ORIGR[d][k]);
+  for(const e of(q.cr||'').split(',')){const m=/^([NS])(\d+):(\d+)$/.exec(e);if(m){const c=GEO[m[1]].curves[+m[2]];if(c)c[2]=clamp(+m[3],200,10000)}}
+  setR('lat',num('lat',DEF.lat));
+  zc=clamp(num('z',DEF.z),0.25,DISP-0.25);$('seed').value=P.seed;
+}
+function setSeed(v){P.seed=v;$('seed').value=v;reset();save()}
+$('seed').addEventListener('change',e=>{const v=parseInt(e.target.value);if(isFinite(v))setSeed(clamp(v,0,999999));else e.target.value=P.seed});
+$('newseed').onclick=()=>setSeed(newSeed());
+$('copy').onclick=async()=>{clearTimeout(saveT);history.replaceState(null,'',toHash());const b=$('copy');
+  try{await navigator.clipboard.writeText(location.href);b.textContent='Link copied'}catch(e){b.textContent='Copy it from the address bar'}
+  setTimeout(()=>b.textContent='Copy link to this scenario',1800)};
+addEventListener('hashchange',()=>{fromHash();reset()});
+fromHash();reset();save();sizeST();requestAnimationFrame(frame);
 }
 </script>
 </body>
