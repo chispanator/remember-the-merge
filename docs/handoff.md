@@ -191,28 +191,31 @@ The two northbound I-35 entrances (2476, 2656) are flagged as freeway connectors
 
 Two cleanups were applied to the raw OSM southbound lanes: a 36 m 6-lane blip at 9946 and an 89 m 5-lane blip at 16786 were merged into the surrounding segments.
 
-### Traffic counts (2022 TxDOT AADT, both directions) at northbound chain positions
+### Traffic counts (2025 TxDOT AADT, both directions, mainline only) at northbound chain positions
 
 ```js
 [[2112,80000],   // ESTIMATE: I-37 traffic continuing north past I-35 (not a count)
- [2725,129380],  // 15H28101  N of I-35
- [5376,138119],  // 15H277    S of Hildebrand
- [6391,139941],  // 15H85     N of Hildebrand
- [9501,120476],  // 15S69A    N of Basse
- [10675,121661], // 15SP188   S of Sunset / S of Loop 410
- [12069,81182],  // 15H28102  Loop 410 interchange, mainline between connectors
- [13044,74383],  // 15H28103  N of Loop 410, before the I-410 entrances
- [15612,155708], // 15H28104  N of Nakoma / S of Wurzbach
- [19606,138403], // 15H23     S of Thousand Oaks
- [21856,120233], // 15H28105  S of Loop 1604
- [24252,92059]]  // 15SP330   N of Loop 1604, S of Redland
+ [2725,139913],  // 15H28101  N of I-35                          (derived)
+ [5376,148947],  // 15H277    S of Hildebrand                    (derived)
+ [6391,149804],  // 15H85     N of Hildebrand                    (derived)
+ [9269,132644],  // A188      N of Basse                         (permanent)
+ [10675,132647], // 15SP188   S of Sunset / S of Loop 410        (derived)
+ [12069,84390],  // 15H28102  Loop 410 interchange, between connectors (derived)
+ [13044,77301],  // 15H28103  N of Loop 410, before the I-410 entrances (derived)
+ [14025,147576], // 15H28106  S of Nakoma, new station in 2025   (derived)
+ [15612,170934], // 15H28104  N of Nakoma / S of Wurzbach        (derived)
+ [18733,148918], // A335      N of Oak Shadows                   (permanent)
+ [21688,150164], // M1247     S of Loop 1604                     (video counts)
+ [24252,114675]] // 15SP330   N of Loop 1604, S of Redland       (derived)
 ```
 
-Values are mainline only. Positions come from snapping each STARS station's coordinates to the chain (`tools/project_stations.py`). Station details, directional AADT, K/D and Tue-Thu hourly NB/SB volumes are in `data/stars-us281.json`.
+Values are mainline only. Positions come from snapping each STARS station's coordinates to the chain (`tools/project_stations.py`). Station details, directional AADT, K/D and Tue-Thu hourly NB/SB volumes are in `data/stars-us281.json`. "Derived" stations have no counts of their own; TxDOT fills them in by volume balancing (AADT code 8).
 
-Until Nov 2026 this table had hand-placed positions, and five of the values included frontage roads: 98,867 at 11500, 85,176 at 13000, 176,296 at 13950 (this station is really at 15612, north of Nakoma), 155,645 at 19000 and 158,128 at 21900. Mainline-only values there are 10,000 to 38,000 lower. Results in §7 were produced with the old table.
+Where a measured station sits near a derived one, the measured one is used: A188 instead of 15S69A (same value), M1247 instead of 15H28105 (same value), and A335 instead of 15H23. 15H23 (nb 19606, 166,787 derived) is 900 m north of A335 (148,918 measured) with only the Bitters entrance between them, so the two can't both be right.
 
-2022 is a low year at some stations because of the US 281 expansion work. 2025 mainline AADT is 140k-171k north of Loop 410 (see `data/stars-us281.json`).
+History of this table:
+- Until Nov 2026 it used 2022 values at hand-placed positions, and five of them included frontage roads: 98,867 at 11500, 85,176 at 13000, 176,296 at 13950 (that station is really at 15612, north of Nakoma), 155,645 at 19000 and 158,128 at 21900.
+- It then briefly used mainline-only 2022 values. 2022 was low at several stations because of the US 281 expansion work, so it was switched to 2025.
 
 Other counts, for reference (2002 / 2012 / 2017 / 2019 / 2021 / 2022):
 
@@ -315,16 +318,18 @@ Findings:
 
 ### Mainline-only counts (Nov 2026)
 
-All results above used the old count table, which included frontage roads at five stations (§5). With the mainline-only 2022 table, weekday PM, no AVs, seed 1 (same metrics as `tools/sweep.js`, run in the browser):
+All results above used the old count table, which included frontage roads at five stations (§5). Weekday PM, no AVs, seed 1 (same metrics as `tools/sweep.js`, run in the browser):
 
 | Direction | Counts | Mean trip | Peak trip | Under 20 mph | Hard brakes | Out, veh/h | Max waiting | Backup |
 |---|---|---|---|---|---|---|---|---|
-| Northbound | old | 21.4 | 28.0 | 52% | 36 | 5,793 | 1,838 | 1,116 |
-| Northbound | mainline-only | 16.0 | 18.8 | 29% | 22 | 5,754 | 768 | 308 |
-| Southbound | old | 28.7 | 42.7 | 65% | 36 | 4,863 | 3,355 | 1,816 |
-| Southbound | mainline-only | 24.5 | 37.1 | 60% | 38 | 4,759 | 429 | 178 |
+| Northbound | old (2022 + frontage) | 21.4 | 28.0 | 52% | 36 | 5,793 | 1,838 | 1,116 |
+| Northbound | 2022 mainline | 16.0 | 18.8 | 29% | 22 | 5,754 | 768 | 308 |
+| Northbound | **2025 mainline (current)** | 18.7 | 23.8 | 45% | 26 | 6,271 | 1,883 | 1,154 |
+| Southbound | old (2022 + frontage) | 28.7 | 42.7 | 65% | 36 | 4,863 | 3,355 | 1,816 |
+| Southbound | 2022 mainline | 24.5 | 37.1 | 60% | 38 | 4,759 | 429 | 178 |
+| Southbound | **2025 mainline (current)** | 30.1 | 42.3 | 64% | 37 | 4,773 | 2,558 | 618 |
 
-Northbound at 100% demand now behaves roughly like the old 85% case, so the AV and ramp-meter comparisons above should be re-run before relying on them. 2022 is a construction-era low year; 2025 mainline counts (`data/stars-us281.json`) are 10–25% higher north of Loop 410.
+With 2025 counts, northbound is over capacity again but less severely than with the old table: peak trip is about 4 minutes shorter, and 6,271 veh/h get through instead of 5,793. Southbound is about the same as with the old table. The AV and ramp-meter tables above used the old counts and should be re-run before relying on them.
 
 ## 8. Known gaps and next steps (ordered roughly by value)
 
@@ -364,6 +369,7 @@ Headless Chrome via Playwright. A test copy of the page exposes `window.__t = {s
 
 - Road geometry © OpenStreetMap contributors, ODbL (https://www.openstreetmap.org/copyright)
 - 2022 TxDOT AADT, lane counts, speed limits and congestion patterns, via Texas Highway Man: https://texashighwayman.com/us281n.shtml
+- 2025 TxDOT AADT (mainline, NB/SB), K/D and hourly volumes: TxDOT STARS II / MS2 TCDS, https://txdot.public.ms2soft.com/tcds/tsearch.asp?loc=Txdot&mod=TCDS (Bexar, US0281), saved in `data/stars-us281.json`
 - Exit mileposts: https://en.wikipedia.org/wiki/U.S._Route_281_in_Texas
 - Treiber, Hennecke & Helbing (2000), "Congested traffic states in empirical observations and microscopic simulations," *Phys. Rev. E* 62 (IDM)
 - Kesting, Treiber & Helbing (2007), "General lane-changing model MOBIL for car-following models," *Transportation Research Record* 1999 (MOBIL)
