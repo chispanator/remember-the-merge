@@ -44,12 +44,13 @@ remember-the-merge/
 
 ## 3. Deploy (Netlify)
 
-- Static site, publish directory `/` (or wherever `index.html` sits). No build command.
-- Optional `netlify.toml`:
+- Static site. Netlify deploys automatically from GitHub `main`. The build step copies only `index.html` into `dist/` and publishes that, so `data/`, `docs/` and `tools/` stay off the site.
+- `netlify.toml`:
 
 ```toml
 [build]
-  publish = "."
+  command = "rm -rf dist && mkdir dist && cp index.html dist/"
+  publish = "dist"
 
 [[headers]]
   for = "/*"

@@ -1,5 +1,7 @@
+# Publish only the app page; data/, docs/ and tools/ stay in the repo but off the site.
 [build]
-  publish = "."
+  command = "rm -rf dist && mkdir dist && cp index.html dist/"
+  publish = "dist"
 
 [[headers]]
   for = "/*"
