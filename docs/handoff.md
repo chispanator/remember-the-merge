@@ -22,7 +22,12 @@ Current version is also live as a private Claude artifact: https://claude.ai/art
 | File | Purpose |
 |---|---|
 | `index.html` | The entire app: HTML, CSS and JS in one file. No dependencies except the Google Fonts Overpass stylesheet. No build step. |
-| `remember-the-merge-handoff.md` | This document |
+| `docs/handoff.md` | This document |
+| `data/stars-us281.json`, `data/raw/` | TxDOT STARS II count stations, AADT, hourly volumes (§5) |
+| `data/sweeps/` | Raw sweep runs (one row per scenario and seed) |
+| `tools/sweep.js` | Headless batch runs (Playwright) |
+| `tools/summarize_sweep.py` | Averages sweep runs over seeds; prints the §7 tables and writes the `SWEEP` chart data |
+| `tools/project_stations.py`, `tools/build_stars_us281.py` | Station positions on the chains, and the STARS JSON build |
 
 ### Suggested repo layout
 
@@ -284,7 +289,7 @@ Run before reaction time, the wave-damping type, ramp storage and the I-35 conne
 - Assertive AVs help steadily from about 20%: shorter gaps add capacity and the queues shrink. Most of the gain looks like capacity, not wave damping.
 - There's no single share where stop-and-go disappears. In this model the PM rush is over capacity at the lane drops and weaves past I-410, and smoothing can't fix overload. The CIRCLES-style smoothing effect should show up best near but below capacity. Next test: demand at 80–90%, and an AV type with human gaps but no wobble, to separate smoothing from capacity.
 
-### AV, damping and ramp-meter sweep (Nov 2026)
+### AV, damping and ramp-meter sweep (Nov 2026; old counts, superseded below)
 
 `tools/sweep.js`, northbound weekday PM, 3 seeds per row, metrics over 4:30–6:00 PM, with reaction time, ramp storage and the I-35 connector fix. **Hard brakes** = vehicle-seconds braking harder than 2 m/s² per vehicle-hour (a stop-and-go proxy). **Backup** = most vehicles queued beyond full on-ramps at once.
 
@@ -329,7 +334,42 @@ All results above used the old count table, which included frontage roads at fiv
 | Southbound | 2022 mainline | 24.5 | 37.1 | 60% | 38 | 4,759 | 429 | 178 |
 | Southbound | **2025 mainline (current)** | 30.1 | 42.3 | 64% | 37 | 4,773 | 2,558 | 618 |
 
-With 2025 counts, northbound is over capacity again but less severely than with the old table: peak trip is about 4 minutes shorter, and 6,271 veh/h get through instead of 5,793. Southbound is about the same as with the old table. The AV and ramp-meter tables above used the old counts and should be re-run before relying on them.
+With 2025 counts, northbound is over capacity again but less severely than with the old table: peak trip is about 4 minutes shorter, and 6,271 veh/h get through instead of 5,793. Southbound is about the same as with the old table. The AV and ramp-meter tables above used the old counts; the next section re-runs them.
+
+### AV sweep on 2025 counts, 0–100% (Nov 2026, current)
+
+Same setup as the earlier sweep (`tools/sweep.js` metrics, northbound weekday PM, seeds 1–3, metrics over 4:30–6:00 PM), with the 2025 mainline counts and shares up to 100%. Raw runs are in `data/sweeps/nb-pm-2025-counts.csv`; `python tools/summarize_sweep.py data/sweeps/nb-pm-2025-counts.csv` prints these tables. The Impact card in the page charts the same means. These runs used the browser-pane harness (the same code as `tools/sweep.js` with its hook), because Playwright wasn't installed.
+
+**Trip time counts only cars on the freeway.** When AVs cut capacity, fewer cars get on, so trip time can fall while thousands of cars wait at the entrances. Read trip time together with "Out" and "Max waiting".
+
+Demand 100%:
+
+| Scenario | Mean trip | Peak trip | Hard brakes | Out, veh/h | Max waiting | Backup |
+|---|---|---|---|---|---|---|
+| No AVs | 19.1 | 24.9 | 28 | 6,252 | 1,900 | 1,189 |
+| Cautious 10 / 20 / 30 / 50 / 75 / 100% | 19.2 / 19.8 / 19.1 / 16.6 / 15.1 / 13.8 | 24.8 / 25.4 / 24.4 / 18.6 / 16.4 / 14.5 | 20 / 14 / 10 / 9 / 7 / 5 | 6,276 / 6,290 / 6,252 / 5,906 / 5,517 / 4,824 | 2,132 / 2,632 / 3,384 / 4,836 / 6,691 / 9,321 | 1,487 / 2,030 / 2,938 / 4,401 / 6,198 / 8,777 |
+| Assertive 10 / 20 / 30 / 50 / 75 / 100% | 18.8 / 18.1 / 17.6 / 16.2 / 14.4 / 13.7 | 25.9 / 25.0 / 22.8 / 20.7 / 16.6 / 15.7 | 29 / 28 / 27 / 27 / 24 / 22 | 6,171 / 6,361 / 6,576 / 6,733 / 6,787 / 6,994 | 1,716 / 1,500 / 1,208 / 1,074 / 1,511 / 1,552 | 1,007 / 987 / 894 / 866 / 1,315 / 1,341 |
+| Damping 10 / 20 / 30 / 50 / 75 / 100% | 20.1 / 19.2 / 19.4 / 19.6 / 19.6 / 17.5 | 27.7 / 25.4 / 24.8 / 22.5 / 21.5 / 19.6 | 14 / 9 / 9 / 9 / 9 / 7 | 6,150 / 6,286 / 6,154 / 5,894 / 5,385 / 4,621 | 1,967 / 1,927 / 2,703 / 4,047 / 6,176 / 9,113 | 1,320 / 1,523 / 2,333 / 3,636 / 5,728 / 8,630 |
+| Ramp meters on | 19.5 | 24.9 | 29 | 6,204 | 1,916 | 1,070 |
+
+Demand 85%:
+
+| Scenario | Mean trip | Peak trip | Hard brakes | Out, veh/h | Max waiting | Backup |
+|---|---|---|---|---|---|---|
+| No AVs | 14.5 | 17.1 | 23 | 5,782 | 331 | 216 |
+| Cautious 10 / 20 / 30 / 50 / 75 / 100% | 14.6 / 14.9 / 15.1 / 15.0 / 14.4 / 13.6 | 16.7 / 17.2 / 17.8 / 16.9 / 15.3 / 13.8 | 19 / 15 / 12 / 9 / 8 / 7 | 5,890 / 5,954 / 5,768 / 5,887 / 5,329 / 4,676 | 352 / 307 / 615 / 1,095 / 3,109 / 5,713 | 249 / 224 / 452 / 797 / 2,703 / 5,263 |
+| Assertive 10 / 20 / 30 / 50 / 75 / 100% | 14.1 / 13.8 / 13.5 / 13.3 / 12.9 / 12.6 | 15.9 / 14.9 / 14.4 / 14.1 / 13.6 / 13.1 | 23 / 23 / 23 / 22 / 22 / 21 | 5,875 / 5,876 / 5,918 / 6,047 / 6,101 / 6,224 | 211 / 217 / 214 / 217 / 301 / 456 | 118 / 113 / 119 / 111 / 239 / 352 |
+| Damping 10 / 20 / 30 / 50 / 75 / 100% | 14.4 / 14.7 / 14.8 / 16.2 / 17.6 / 15.7 | 16.5 / 16.4 / 16.6 / 19.1 / 20.2 / 17.0 | 13 / 9 / 7 / 7 / 8 / 9 | 5,835 / 5,931 / 5,953 / 5,803 / 5,337 / 4,571 | 275 / 238 / 236 / 937 / 2,530 / 5,445 | 170 / 142 / 143 / 685 / 2,129 / 4,997 |
+| Ramp meters on | 14.6 | 16.9 | 22 | 5,838 | 267 | 185 |
+
+Findings (the earlier conclusions hold, with the curve now extended to 100%):
+
+- **Assertive AVs are still the only type that improves trip time, throughput and queues together.** At 100% demand: peak trip 24.9 → 20.7 min at 50% and 15.7 min at 100%, and throughput rises steadily to 6,994 veh/h (+12%). Queues to get on are lowest at about 50% and creep back up at 75–100%. Hard braking barely changes (28 → 22): they add capacity, they don't damp waves.
+- **Wave-damping AVs halve hard braking at 10% and cut it by two-thirds from 20%,** with no capacity cost up to about 20–30%. Past that they cost capacity: at 100% share, throughput falls 26% and about 9,000 cars are waiting to get on.
+- **Cautious AVs reduce hard braking steadily (28 → 5 at 100%),** but their 1.6 s gaps cost capacity from about 50%. Their trip-time gains at 50%+ come mostly from holding cars at the entrances: at 100%, 23% less traffic gets through and about 9,300 cars wait.
+- **Near capacity (85% demand), 20–30% wave-damping is the sweet spot:** hard brakes 23 → 7–9, with trip time and queues about the same or slightly better. Above 50% it makes trips slower.
+- **Ramp meters** make almost no difference with these counts at either demand level.
+- **"What share smooths the flow":** 10–20% wave-damping vehicles, if smooth means far fewer hard stops. Only assertive (short-gap) AVs shorten trips without holding traffic back.
 
 ## 8. Known gaps and next steps (ordered roughly by value)
 
@@ -360,6 +400,11 @@ With 2025 counts, northbound is over capacity again but less severely than with 
 | `PRE` | Experiment presets |
 | `hash32()`, `rnd()`, `gauss()` | Seeded randomness; streams live on `INIT`, `ENTRY`, each ramp (`r.rng`) and each car (`c.rng`) |
 | `toHash()`, `fromHash()`, `save()` | Scenario state in `location.hash` |
+| `snapState()`, `loadState()`, `jumpTo()`, `CPS` | Time travel: a checkpoint every 5 sim-minutes (and at `reset()`); rewinding loads the nearest one and fast-forwards. `ffTarget` makes `frame()` step in 30 ms chunks until it's reached. Checkpoints after a rewind point are dropped, since settings may have changed |
+| `series`, `stHist`, `rebuildST()` | Per-sample history `[t, trip time, hardN, outTot, waiting, cars]` and space-time columns, kept so a restored state can redraw the diagram |
+| `avTop()`, `applyAV()` | The AV card: one total share plus a type (or even mix), written into the `avw`/`avc`/`avd` sliders |
+| `runBaseline()`, `BASE`, `metricsAt()`, `updImpact()` | The Impact card: replays the same seed and settings with no AVs to 6:15 PM (or snapshots the current run), then compares at the current clock time |
+| `SWEEP`, `drawSweep()` | Sweep means by demand, AV type and share (from `tools/summarize_sweep.py`), charted against AV share |
 
 ### Testing approach used
 

@@ -91,6 +91,36 @@ td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
 td input{width:5.5em;font:16px Overpass,system-ui,sans-serif;padding:5px 6px;border:1px solid var(--line);border-radius:4px;background:var(--bg);color:var(--ink);text-align:right}
 .src a{color:inherit}
 .small{font-size:14px;color:var(--mute)}
+.scrub{display:flex;align-items:center;gap:10px;flex:1 1 320px;min-width:240px}
+.scrub .trk{position:relative;flex:1}
+.scrub input[type=range]{width:100%;accent-color:var(--yel);height:30px;display:block}
+.scrub .done{position:absolute;left:0;bottom:3px;height:3px;background:rgba(255,255,255,.55);border-radius:2px;pointer-events:none}
+.scrub small{font-size:13px;opacity:.92;white-space:nowrap;font-variant-numeric:tabular-nums;min-width:12em}
+.lab{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,1.35fr);gap:14px;margin-top:14px;color:#e6ebe8;align-items:start}
+.card{background:#262b2f;border:1px solid #3a4146;border-radius:8px;padding:14px 16px}
+.card h3{margin:0 0 10px;font-size:17px;font-weight:800;color:#fff}
+.card .rng small,.card small.note{color:#aeb6b1}
+.card small.note{display:block;font-size:13px;line-height:1.35;margin:6px 0 10px}
+.card .seg{border-color:#c9d1cc}.card .seg button+button{border-color:#c9d1cc}.card .seg button[aria-pressed=true]{background:#e6ebe8;color:#111}
+.card .seg button{padding:8px 11px;min-height:38px;font-size:14px}
+.card input[type=range],.card .tog input{accent-color:var(--yel)}
+.card .btn{color:#fff}.card .btn.fill{color:#111}
+.card .gl{color:#fff;margin:14px 0 6px}
+.big label{font-weight:700}.big output{font-size:30px;line-height:1}
+.quick{display:flex;flex-wrap:wrap;gap:6px;margin:2px 0 10px}
+.quick button{font:700 14px Overpass,system-ui,sans-serif;background:transparent;color:inherit;border:1.5px solid #6b747a;border-radius:5px;padding:5px 10px;min-height:34px;cursor:pointer}
+.quick button[aria-pressed=true]{background:var(--yel);color:#111;border-color:var(--yel)}
+.dots{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:13px;color:#aeb6b1;margin:8px 0}
+.dots i{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:5px;vertical-align:middle}
+.cmp{width:100%;font-size:14px;margin:6px 0 2px}
+.cmp td,.cmp th{border-color:#3a4146;padding:5px 6px}
+.cmp th{color:#aeb6b1}
+.cmp .bad{color:#ff8a73}.cmp .good{color:#7fd69a}
+#tcmp,#swc{width:100%;height:140px;display:block}
+.brow{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 4px}
+.brow .btn{padding:7px 12px;min-height:38px;font-size:14px}
+@media(max-width:1150px){.lab{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.lab .card:last-child{grid-column:1/-1}}
+@media(max-width:700px){.lab{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:900px){.signgrid,.main,.notes{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:600px){.ttl svg{width:46px;height:46px}table{font-size:14px}th,td{padding:6px 4px}.fig{height:400px}}
 </style>
@@ -119,6 +149,7 @@ td input{width:5.5em;font:16px Overpass,system-ui,sans-serif;padding:5px 6px;bor
     <button class="btn" id="play" style="color:#fff">Pause</button>
     <div class="seg" id="spd" role="group" aria-label="Simulation speed"><button data-v="1">1×</button><button data-v="5">5×</button><button data-v="10" aria-pressed="true">10×</button><button data-v="30">30×</button></div>
     <button class="btn" id="reset" style="color:#fff">Restart</button>
+    <div class="scrub"><div class="trk"><input type="range" id="tscrub" min="0" max="10800" step="60" value="0" aria-label="Jump to a time in this run"><div class="done" id="tdone"></div></div><small id="tinfo">Drag to jump in time</small></div>
   </div>
 </header>
 
@@ -127,6 +158,42 @@ td input{width:5.5em;font:16px Overpass,system-ui,sans-serif;padding:5px 6px;bor
     <canvas id="strip" height="170" aria-label="Every lane from I-35 to Loop 1604, each car colored by speed"></canvas>
     <canvas id="zoom" height="150" aria-label="Close-up of a half-mile section"></canvas>
     <p class="rhint"><span class="key"><span class="ramp"></span>0 → 55+ mph</span><span>Tap the road to move the close-up. Yellow brackets are curves. Ticks under the road are ramps (long = entrance); red bars are on-ramp queues, full height when the ramp is full; yellow means it's backed up past the ramp.</span></p>
+    <div class="lab" aria-label="Test it live">
+      <div class="card">
+        <h3>Scenario</h3>
+        <button class="btn fill" id="tap">Tap the brakes in the close-up</button>
+        <small class="note" style="margin-bottom:14px">One car near the middle of the close-up brakes hard for 4 seconds. Watch whether the slowdown fades or grows into a wave.</small>
+        <div class="seg" id="dir" role="group" aria-label="Direction"><button data-v="N" aria-pressed="true">Northbound</button><button data-v="S">Southbound</button></div>
+        <div class="sp8"></div>
+        <div class="seg" id="per" role="group" aria-label="Time of day"><button data-v="am">AM rush</button><button data-v="mid">Midday</button><button data-v="pm" aria-pressed="true">PM rush</button></div>
+        <div class="sp8"></div>
+        <div class="seg" id="day" role="group" aria-label="Day type"><button data-v="wk" aria-pressed="true">Weekday</button><button data-v="avg">Average day</button></div>
+        <div class="rng"><label for="dem">Demand</label><output id="demO">100%</output><input type="range" id="dem" min="50" max="140" step="5" value="100"><small>Share of the 2025 TxDOT counts. Weekday adds 10%.</small></div>
+        <div class="rng"><label for="rt">Driver reaction time</label><output id="rtO">0.6 s</output><input type="range" id="rt" min="0" max="1.5" step="0.1" value="0.6"><small>How fast people match what the car ahead does. AVs react at once.</small></div>
+        <label class="tog"><input type="checkbox" id="mtr"> Ramp meters on local entrances</label>
+        <div class="rng"><label for="mr">Meter rate, per ramp lane</label><output id="mrO">900 veh/h</output><input type="range" id="mr" min="400" max="1500" step="50" value="900"></div>
+      </div>
+      <div class="card">
+        <h3>Autonomous vehicles</h3>
+        <div class="rng big"><label for="avs">Share of passenger cars</label><output id="avsO">0%</output><input type="range" id="avs" min="0" max="100" step="5" value="0"></div>
+        <div class="quick" id="avq" role="group" aria-label="Quick AV share"><button data-v="0">0%</button><button data-v="10">10%</button><button data-v="25">25%</button><button data-v="50">50%</button><button data-v="75">75%</button><button data-v="100">100%</button></div>
+        <div class="seg" id="avt" role="group" aria-label="AV type"><button data-v="W" aria-pressed="true">Cautious</button><button data-v="C">Assertive</button><button data-v="D">Wave-damping</button><button data-v="M">Even mix</button></div>
+        <div class="dots"><span><i style="background:#55d6f5"></i>Cautious: 1.6 s gap, gentle</span><span><i style="background:#f07cf0"></i>Assertive: 1.0 s gap, quick</span><span><i style="background:#fff"></i>Wave-damping: coasts into slowdowns</span></div>
+        <small class="note" id="avnote">New cars entering from now on follow this mix. Restart (or drag the time bar to the start) to run the whole evening with it.</small>
+        <button class="btn" id="avrestart">Restart with this mix</button>
+      </div>
+      <div class="card">
+        <h3>Impact</h3>
+        <div class="brow"><button class="btn fill" id="bRun">Run no-AV baseline</button><button class="btn" id="bSnap">Use this run as baseline</button><button class="btn" id="bClr">Clear</button></div>
+        <small class="note" id="bnote">The baseline replays this seed and these settings with no AVs. The table compares the two at the same clock time.</small>
+        <canvas id="tcmp" aria-label="Trip time over the evening, this run against the baseline"></canvas>
+        <table class="cmp" id="cmpt"><thead><tr><th></th><th class="n">This run</th><th class="n">Baseline</th><th class="n">Change</th></tr></thead><tbody></tbody></table>
+        <p class="gl">Sweep results by AV share</p>
+        <div class="seg" id="swm" role="group" aria-label="Sweep metric"><button data-v="peak" aria-pressed="true">Peak trip</button><button data-v="mean">Mean trip</button><button data-v="hard">Hard brakes</button><button data-v="out">Throughput</button><button data-v="wait">Waiting</button></div>
+        <canvas id="swc" aria-label="Sweep results against AV share for each AV type"></canvas>
+        <small class="note" id="swnote"></small>
+      </div>
+    </div>
   </div>
 </section>
 
@@ -143,27 +210,17 @@ td input{width:5.5em;font:16px Overpass,system-ui,sans-serif;padding:5px 6px;bor
         <canvas id="spark"></canvas>
       </div>
       <div class="grp">
-        <p class="gl">Direction, day and time</p>
-        <div class="seg" id="dir" role="group" aria-label="Direction"><button data-v="N" aria-pressed="true">Northbound</button><button data-v="S">Southbound</button></div>
-        <div class="sp8"></div>
-        <div class="seg" id="day" role="group" aria-label="Day type"><button data-v="wk" aria-pressed="true">Weekday</button><button data-v="avg">Average day</button></div>
-        <div class="sp8"></div>
-        <div class="seg" id="per" role="group" aria-label="Time of day"><button data-v="am">AM rush</button><button data-v="mid">Midday</button><button data-v="pm" aria-pressed="true">PM rush</button></div>
-        <div class="rng"><label for="dem">Extra demand</label><output id="demO">100%</output><input type="range" id="dem" min="50" max="140" step="5" value="100"><small>TxDOT's daily counts average all seven days. Weekday adds 10%.</small></div>
-      </div>
-      <div class="grp">
         <p class="gl">Drivers</p>
         <div class="rng"><label for="var">Variety between drivers</label><output id="varO">1.0</output><input type="range" id="var" min="0" max="2" step="0.1" value="1"><small>0 = identical clones. Applies to cars entering from now on.</small></div>
         <div class="rng"><label for="noi">Inattention (speed wobble)</label><output id="noiO">0.3</output><input type="range" id="noi" min="0" max="1.5" step="0.1" value="0.3"></div>
-        <div class="rng"><label for="rt">Reaction time</label><output id="rtO">0.6 s</output><input type="range" id="rt" min="0" max="1.5" step="0.1" value="0.6"><small>How quickly a driver's braking and acceleration catch up with what the car ahead is doing (emergencies are immediate). Varies by driver. AVs respond at once.</small></div>
         <div class="rng"><label for="trk">Trucks</label><output id="trkO">6%</output><input type="range" id="trk" min="0" max="20" step="1" value="6"></div>
       </div>
       <div class="grp">
-        <p class="gl">Autonomous vehicles</p>
+        <p class="gl">AV mix, fine-tuning</p>
         <div class="rng"><label for="avw">Cautious AVs (Waymo-style)</label><output id="avwO">0%</output><input type="range" id="avw" min="0" max="100" step="5" value="0"><small>1.6 s gap, holds the limit, gentle braking, polite. <span style="color:#1aa6c8;font-weight:800">●</span> cyan dot in the close-up.</small></div>
         <div class="rng"><label for="avc">Assertive AVs (Cybercab-style)</label><output id="avcO">0%</output><input type="range" id="avc" min="0" max="100" step="5" value="0"><small>1.0 s gap, a little over the limit, quicker to accelerate. <span style="color:#d24fd2;font-weight:800">●</span> magenta dot.</small></div>
         <div class="rng"><label for="avd">Wave-damping AVs (CIRCLES-style)</label><output id="avdO">0%</output><input type="range" id="avd" min="0" max="100" step="5" value="0"><small>Human-sized 1.2 s gap, but never faster than the smoothed speed of traffic 400 m ahead, so they coast into slowdowns. <span style="color:#8c96a0;font-weight:800">●</span> white dot.</small></div>
-        <small class="note">Share of passenger cars; together they max out at 100%. AVs have no speed wobble and watch two cars ahead. Both driving styles are assumptions for experimenting, not measured from either fleet.</small>
+        <small class="note">Share of passenger cars for a custom mix; the AV card above sets them in one go. Together they max out at 100%. AVs have no speed wobble and watch two cars ahead. Both driving styles are assumptions for experimenting, not measured from either fleet.</small>
       </div>
       <div class="grp">
         <p class="gl">Curves</p>
@@ -171,18 +228,10 @@ td input{width:5.5em;font:16px Overpass,system-ui,sans-serif;padding:5px 6px;bor
         <div class="rng"><label for="lat">Sideways force drivers accept</label><output id="latO">0.22 g</output><input type="range" id="lat" min="1" max="3.5" step="0.1" value="2.2"><small>Curve speed ≈ √(lateral acceleration × radius). Lower = more cautious.</small></div>
       </div>
       <div class="grp">
-        <p class="gl">Entrance ramps</p>
-        <label class="tog"><input type="checkbox" id="mtr"> Ramp meters on local entrances</label>
-        <div class="rng"><label for="mr">Meter rate, per ramp lane</label><output id="mrO">900 veh/h</output><input type="range" id="mr" min="400" max="1500" step="50" value="900"><small>Freeway connectors aren't metered. A meter stops holding cars once its queue fills the ramp. Ramps hold an estimated 35 cars per lane (80 on connectors); the rest back up onto the frontage road or the other freeway.</small></div>
-      </div>
-      <div class="grp">
         <p class="gl">Run</p>
         <div id="seedrow"><label for="seed">Random seed</label><input type="number" id="seed" min="0" max="999999" step="1" inputmode="numeric"><button class="btn" id="newseed">New seed</button></div>
         <small class="note">Same seed and settings give the same traffic, car for car. Restart replays it; experiments keep it, so A/B comparisons see identical demand.</small>
         <button class="btn" id="copy">Copy link to this scenario</button>
-      </div>
-      <div class="grp">
-        <button class="btn fill" id="tap">Tap the brakes in the close-up</button>
       </div>
     </aside>
   </div>
@@ -210,7 +259,7 @@ td input{width:5.5em;font:16px Overpass,system-ui,sans-serif;padding:5px 6px;bor
         <li><b>Autonomous vehicles:</b> two assumed driving styles, not measured from either fleet. Cautious (Waymo-style): 1.6 s gap, holds the limit, gentle acceleration and braking, slower in curves, polite and reluctant to change lanes. Assertive (Cybercab-style): 1.0 s gap, 5% over the limit, quicker, less yielding. Wave-damping (CIRCLES-style): human-sized 1.2 s gap, but its target speed never exceeds the smoothed average speed of traffic in the 400 m ahead, plus 1.5 m/s. All three have no speed wobble, react instantly and also brake for the car two ahead.</li>
         <li><b>Reaction time:</b> people don't respond at once: each driver's actual acceleration catches up with the one they want over their reaction time (0.6 s by default, ±25% between drivers), except when they need to brake harder than 4 m/s². Late responses are what turn small slowdowns into stop-and-go waves.</li>
         <li><b>Ramps:</b> each entrance holds an estimated 35 cars per lane (80 on freeway connectors); beyond that, the queue counts as backed up onto the frontage road or the other freeway. Optional meters on local entrances release one car per lane at a set rate, and stop holding cars once the ramp is full.</li>
-        <li><b>Demand:</b> 2022 TxDOT daily counts × a peak-hour share (6–7%) × 56% in the peak direction, plus 10% on weekdays. Ramp volumes are set so the mainline matches each count station, on top of a base exchange at every interchange.</li>
+        <li><b>Demand:</b> 2025 TxDOT daily counts (mainline only) × a peak-hour share (6–7%) × 56% in the peak direction, plus 10% on weekdays. Ramp volumes are set so the mainline matches each count station, on top of a base exchange at every interchange.</li>
       </ul>
     </div>
     <div>
@@ -219,14 +268,14 @@ td input{width:5.5em;font:16px Overpass,system-ui,sans-serif;padding:5px 6px;bor
         <thead><tr><th>Input</th><th>Basis</th></tr></thead>
         <tbody>
           <tr><td>Lanes, ramps, speed limits, curve radii</td><td>OpenStreetMap, both directions</td></tr>
-          <tr><td>Mainline volumes</td><td>2022 TxDOT counts at 10 stations, 85k–176k vehicles/day</td></tr>
+          <tr><td>Mainline volumes</td><td>2025 TxDOT counts at 12 stations (TxDOT STARS II), 77k–171k vehicles/day</td></tr>
           <tr><td>Weekday, peak-hour and direction factors</td><td>Typical urban-freeway values, not measured here</td></tr>
           <tr><td>Volume on each ramp</td><td>Estimated from the count stations on either side</td></tr>
           <tr><td>Traffic arriving from I-37 downtown</td><td>Estimated at 80k/day</td></tr>
           <tr><td>Frontage roads, HOV, incidents</td><td>Not modeled</td></tr>
         </tbody>
       </table></div>
-      <p class="small src">Sources: road geometry © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a> · <a href="https://texashighwayman.com/us281n.shtml">Texas Highway Man, US 281 North</a> (2022 TxDOT AADT, congestion patterns) · Treiber, Hennecke &amp; Helbing 2000 (IDM) · Kesting, Treiber &amp; Helbing 2007 (MOBIL).</p>
+      <p class="small src">Sources: road geometry © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a> · <a href="https://txdot.public.ms2soft.com/tcds/tsearch.asp?loc=Txdot&amp;mod=TCDS">TxDOT STARS II</a> (2025 AADT) · <a href="https://texashighwayman.com/us281n.shtml">Texas Highway Man, US 281 North</a> (congestion patterns) · Treiber, Hennecke &amp; Helbing 2000 (IDM) · Kesting, Treiber &amp; Helbing 2007 (MOBIL).</p>
     </div>
   </div>
 </section>
@@ -263,6 +312,7 @@ const gauss=o=>{let u=0;while(!u)u=rnd(o);return Math.sqrt(-2*Math.log(u))*Math.
 const newSeed=()=>Math.floor(Math.random()*1e6);
 const ORIGR={N:GEO.N.curves.map(c=>c[2]),S:GEO.S.curves.map(c=>c[2])};
 const dispNB=nb=>(nb-NB0)/MI;
+let CPS=[],series=[],stHist=[],outTot=0,maxT=0,ffTarget=null,ffDone=null,baseRun=null,BASE=null,avLock=false,avType='W';
 let hardN=0,bumpN=0,INIT,ENTRY,G,L,LSEG,SPD,RAMPS,CURV,ENDS,q0,lanes,t,cred0,entryQ,outLog,trips,ttHist,sampleT=0,zc=7.7,running=true;
 const absOf=s=>s+G.a;
 const disp=s=>dispNB(G.toNB(absOf(s)));
@@ -381,12 +431,12 @@ function tryEnter(){
 function reset(){
   INIT={s:hash32(P.seed,1)};ENTRY={s:hash32(P.seed,2)};
   plan();lanes=[];for(let i=0;i<MAXL;i++)lanes.push([]);
-  t=PER[P.per].start*3600;cred0=0;entryQ=0;outLog=[];trips=[];ttHist=[];sampleT=0;hardN=0;bumpN=0;
+  t=PER[P.per].start*3600;cred0=0;entryQ=0;outLog=[];trips=[];ttHist=[];sampleT=0;hardN=0;bumpN=0;outTot=0;series=[];stHist=[];maxT=t;ffTarget=null;
   const fac=P.dem*factor(t);
   for(let i=0;i<MAXL;i++){let s=30+rnd(INIT)*30;while(s<L-30){const n=countAt(s);
     if(i<n&&laneEnd(i,s)-s>80){const c=makeCar(s,i,25,INIT);c.v0e=v0eff(c);lanes[i].push(c)}
     const per=Math.max(Q(s)*fac/Math.max(n,1),200)/3600;s+=Math.max(25/per,9)*(0.75+0.5*rnd(INIT))}}
-  resetST();renderCurves();
+  resetST();renderCurves();CPS=[snapState()];impDirty=true;
 }
 function step(){
   t+=DT;const fac=P.dem*factor(t);
@@ -406,7 +456,7 @@ function step(){
     for(let k=arr.length-2;k>=0;k--){const ld=arr[k+1],lim=ld.x-ld.len-0.3;if(arr[k].x>lim){if(arr[k].x>lim+0.5)bumpN++;arr[k].x=lim;arr[k].v=Math.min(arr[k].v,ld.v)}}}
   for(let i=0;i<MAXL;i++){const arr=lanes[i],keep=[];
     for(const c of arr){
-      if(c.x>=L){outLog.push(t);if(c.t0>=0)trips.push([t,t-c.t0]);continue}
+      if(c.x>=L){outLog.push(t);outTot++;if(c.t0>=0)trips.push([t,t-c.t0]);continue}
       if(c.exit>=0){const r=RAMPS[c.exit];if(c.x>=r.s){const nb=countAt(r.s-5),opt=countAt(r.s+5)<nb?1:0;if(c.lane>=nb-r.lanes-opt)continue;c.exit=-1}}
       keep.push(c)}
     lanes[i]=keep}
@@ -437,13 +487,16 @@ function sample(){
   const lo=Math.min(disp(0),disp(L)),hi=Math.max(disp(0),disp(L));
   let tt=0;for(let b=0;b<NBIN;b+=4){const m0=b*BIN,m1=Math.min((b+4)*BIN,DISP);const a=Math.max(m0,lo),z=Math.min(m1,hi);if(z<=a)continue;let s=0,m=0;for(let j=b;j<b+4&&j<NBIN;j++){s+=sv[j];m+=n[j]}tt+=(z-a)*MI/Math.max(m?s/m:28,1.5)}
   trips=trips.filter(r=>r[0]>t-600);if(trips.length>=5){const s=trips.map(r=>r[1]).sort((a,b)=>a-b);tt=s[s.length>>1]}
-  snap={tt,sp:(hi-lo)/(tt/3600)};ttHist.push([t,tt]);while(ttHist.length&&ttHist[0][0]<t-5400)ttHist.shift();
+  snap={tt,sp:(hi-lo)/(tt/3600)};ttHist.push([t,tt]);
+  {let nc=0;for(const a of lanes)nc+=a.length;series.push([t,tt,hardN,outTot,entryQ+RAMPS.reduce((s,r)=>s+r.q,0),nc]);
+   const col=new Float32Array(NBIN);for(let b=0;b<NBIN;b++)col[b]=n[b]?sv[b]/n[b]:-1;stHist.push(col)}while(ttHist.length&&ttHist[0][0]<t-5400)ttHist.shift();
   const W=buf.width,H=buf.height,cw=Math.round(ST.cw*dpr());
   bx.drawImage(buf,-cw,0);bx.fillStyle=EMPTY;bx.fillRect(W-cw,0,cw,H);
   for(let b=0;b<NBIN;b++){if(!n[b])continue;const y0=H-(b+1)/NBIN*H;bx.fillStyle=colFor(sv[b]/n[b]);bx.fillRect(W-cw,Math.floor(y0),cw,Math.ceil(H/NBIN)+1)}
   tlab.forEach(l=>l.x-=cw);tlab=tlab.filter(l=>l.x>-40);
   if(Math.floor(t/60)%10===0&&Math.floor((t-10)/60)%10!==0)tlab.push({x:W-cw,s:fmt(t)});
   drawST();drawSpark();stats();
+  if(t-CPS[CPS.length-1].t>=300-1e-6)CPS.push(snapState());
 }
 function sizeST(){
   const r=dpr(),W=Math.round(st.clientWidth*r),H=Math.round(st.clientHeight*r);st.width=W;st.height=H;
@@ -538,12 +591,111 @@ function drawSpark(){
   spx.fillStyle=ink;spx.font='700 14px Overpass,sans-serif';spx.fillText(mmss(last[1]),W-50,yo(last[1]/60));
 }
 
+// ---------- time travel: checkpoints every 5 sim-minutes; rewind restores one and replays ----------
+const SWEEP={"100":{"none":{"mean":19.1,"peak":24.9,"hard":28,"out":6252,"wait":1900,"backup":1189,"slow":0.458,"n":3},"W":{"10":{"mean":19.2,"peak":24.8,"hard":20,"out":6276,"wait":2132,"backup":1487,"slow":0.484,"n":3},"20":{"mean":19.8,"peak":25.4,"hard":14,"out":6290,"wait":2632,"backup":2030,"slow":0.522,"n":3},"30":{"mean":19.1,"peak":24.4,"hard":10,"out":6252,"wait":3384,"backup":2938,"slow":0.538,"n":3},"50":{"mean":16.6,"peak":18.6,"hard":9,"out":5906,"wait":4836,"backup":4401,"slow":0.496,"n":3},"75":{"mean":15.1,"peak":16.4,"hard":7,"out":5517,"wait":6691,"backup":6198,"slow":0.449,"n":3},"100":{"mean":13.8,"peak":14.5,"hard":5,"out":4824,"wait":9321,"backup":8777,"slow":0.412,"n":3}},"C":{"10":{"mean":18.8,"peak":25.9,"hard":29,"out":6171,"wait":1716,"backup":1007,"slow":0.465,"n":3},"20":{"mean":18.1,"peak":25.0,"hard":28,"out":6361,"wait":1500,"backup":987,"slow":0.451,"n":3},"30":{"mean":17.6,"peak":22.8,"hard":27,"out":6576,"wait":1208,"backup":894,"slow":0.433,"n":3},"50":{"mean":16.2,"peak":20.7,"hard":27,"out":6733,"wait":1074,"backup":866,"slow":0.41,"n":3},"75":{"mean":14.4,"peak":16.6,"hard":24,"out":6787,"wait":1511,"backup":1315,"slow":0.333,"n":3},"100":{"mean":13.7,"peak":15.7,"hard":22,"out":6994,"wait":1552,"backup":1341,"slow":0.401,"n":3}},"D":{"10":{"mean":20.1,"peak":27.7,"hard":14,"out":6150,"wait":1967,"backup":1320,"slow":0.492,"n":3},"20":{"mean":19.2,"peak":25.4,"hard":9,"out":6286,"wait":1927,"backup":1523,"slow":0.47,"n":3},"30":{"mean":19.4,"peak":24.8,"hard":9,"out":6154,"wait":2703,"backup":2333,"slow":0.509,"n":3},"50":{"mean":19.6,"peak":22.5,"hard":9,"out":5894,"wait":4047,"backup":3636,"slow":0.479,"n":3},"75":{"mean":19.6,"peak":21.5,"hard":9,"out":5385,"wait":6176,"backup":5728,"slow":0.477,"n":3},"100":{"mean":17.5,"peak":19.6,"hard":7,"out":4621,"wait":9113,"backup":8630,"slow":0.466,"n":3}},"meter":{"mean":19.5,"peak":24.9,"hard":29,"out":6204,"wait":1916,"backup":1070,"slow":0.462,"n":3}},"85":{"none":{"mean":14.5,"peak":17.1,"hard":23,"out":5782,"wait":331,"backup":216,"slow":0.252,"n":3},"W":{"10":{"mean":14.6,"peak":16.7,"hard":19,"out":5890,"wait":352,"backup":249,"slow":0.257,"n":3},"20":{"mean":14.9,"peak":17.2,"hard":15,"out":5954,"wait":307,"backup":224,"slow":0.325,"n":3},"30":{"mean":15.1,"peak":17.8,"hard":12,"out":5768,"wait":615,"backup":452,"slow":0.375,"n":3},"50":{"mean":15.0,"peak":16.9,"hard":9,"out":5887,"wait":1095,"backup":797,"slow":0.431,"n":3},"75":{"mean":14.4,"peak":15.3,"hard":8,"out":5329,"wait":3109,"backup":2703,"slow":0.426,"n":3},"100":{"mean":13.6,"peak":13.8,"hard":7,"out":4676,"wait":5713,"backup":5263,"slow":0.416,"n":3}},"C":{"10":{"mean":14.1,"peak":15.9,"hard":23,"out":5875,"wait":211,"backup":118,"slow":0.209,"n":3},"20":{"mean":13.8,"peak":14.9,"hard":23,"out":5876,"wait":217,"backup":113,"slow":0.2,"n":3},"30":{"mean":13.5,"peak":14.4,"hard":23,"out":5918,"wait":214,"backup":119,"slow":0.183,"n":3},"50":{"mean":13.3,"peak":14.1,"hard":22,"out":6047,"wait":217,"backup":111,"slow":0.19,"n":3},"75":{"mean":12.9,"peak":13.6,"hard":22,"out":6101,"wait":301,"backup":239,"slow":0.189,"n":3},"100":{"mean":12.6,"peak":13.1,"hard":21,"out":6224,"wait":456,"backup":352,"slow":0.23,"n":3}},"D":{"10":{"mean":14.4,"peak":16.5,"hard":13,"out":5835,"wait":275,"backup":170,"slow":0.244,"n":3},"20":{"mean":14.7,"peak":16.4,"hard":9,"out":5931,"wait":238,"backup":142,"slow":0.238,"n":3},"30":{"mean":14.8,"peak":16.6,"hard":7,"out":5953,"wait":236,"backup":143,"slow":0.253,"n":3},"50":{"mean":16.2,"peak":19.1,"hard":7,"out":5803,"wait":937,"backup":685,"slow":0.328,"n":3},"75":{"mean":17.6,"peak":20.2,"hard":8,"out":5337,"wait":2530,"backup":2129,"slow":0.43,"n":3},"100":{"mean":15.7,"peak":17.0,"hard":9,"out":4571,"wait":5445,"backup":4997,"slow":0.449,"n":3}},"meter":{"mean":14.6,"peak":16.9,"hard":22,"out":5838,"wait":267,"backup":185,"slow":0.249,"n":3}}};
+let impT=-1e9,impDirty=true,dragging=false;
+function snapState(){return{t,lanes:structuredClone(lanes),entryQ,cred0,outLog:outLog.slice(),trips:trips.map(x=>x.slice()),ttHist:ttHist.map(x=>x.slice()),sampleT,hardN,bumpN,outTot,snap:{...snap},ramps:RAMPS.map(r=>[r.q,r.cred,r.mt,r.rng.s]),E:ENTRY.s,I:INIT.s,ns:series.length}}
+function loadState(c){t=c.t;lanes=structuredClone(c.lanes);entryQ=c.entryQ;cred0=c.cred0;outLog=c.outLog.slice();trips=c.trips.map(x=>x.slice());ttHist=c.ttHist.map(x=>x.slice());
+  sampleT=c.sampleT;hardN=c.hardN;bumpN=c.bumpN;outTot=c.outTot;snap={...c.snap};c.ramps.forEach((v,j)=>{const r=RAMPS[j];if(r){r.q=v[0];r.cred=v[1];r.mt=v[2];r.rng.s=v[3]}});
+  ENTRY.s=c.E;INIT.s=c.I;series.length=c.ns;stHist.length=c.ns;maxT=t;rebuildST();stats();drawSpark();impDirty=true}
+function rebuildST(){const W=buf.width,H=buf.height,cw=Math.round(ST.cw*dpr());bx.fillStyle=EMPTY;bx.fillRect(0,0,W,H);tlab=[];
+  for(let k=Math.max(0,stHist.length-Math.ceil(W/cw));k<stHist.length;k++){const x=W-(stHist.length-k)*cw,col=stHist[k];
+    for(let b=0;b<NBIN;b++){if(col[b]<0)continue;const y0=H-(b+1)/NBIN*H;bx.fillStyle=colFor(col[b]);bx.fillRect(x,Math.floor(y0),cw,Math.ceil(H/NBIN)+1)}
+    const ts=series[k][0];if(Math.floor(ts/60)%10===0&&Math.floor((ts-10)/60)%10!==0)tlab.push({x,s:fmt(ts)})}
+  drawST()}
+const T0=()=>PER[P.per].start*3600;
+function jumpTo(T){if(baseRun)return;T=Math.max(T,T0());
+  if(T<t-1e-6){let c=null;for(const x of CPS)if(x.t<=T+1e-6)c=x;if(c){loadState(c);CPS=CPS.filter(x=>x.t<=c.t+1e-6)}else reset()}
+  ffTarget=T>t+1e-6?T:null}
+function scrubUI(){const s0=T0(),mx=Math.max(10800,maxT-s0,t-s0),el=$('tscrub');if(+el.max!==mx)el.max=mx;
+  if(!dragging)el.value=t-s0;$('tdone').style.width=(maxT-s0)/mx*100+'%';
+  if(!dragging)$('tinfo').textContent=baseRun?`Running no-AV baseline · ${fmt(t)}`:ffTarget!==null?`Jumping to ${fmt(ffTarget)}…`:`${fmt(s0)} to ${fmt(s0+mx)} · simulated to ${fmt(maxT)}`}
+$('tscrub').addEventListener('input',e=>{dragging=true;$('tinfo').textContent='Jump to '+fmt(T0()+ +e.target.value)});
+$('tscrub').addEventListener('change',e=>{dragging=false;jumpTo(T0()+ +e.target.value)});
+
+// ---------- AV share: one control for total share and type ----------
+function avSync(){if(!avLock)avTop()}
+function avTop(){const tot=Math.round((P.avw+P.avc+P.avd)*100);$('avs').value=tot;$('avsO').textContent=tot+'%';
+  const nz=['avw','avc','avd'].filter(k=>P[k]>0);let ty=null;
+  if(nz.length===1)ty={avw:'W',avc:'C',avd:'D'}[nz[0]];else if(nz.length===3&&Math.max(P.avw,P.avc,P.avd)-Math.min(P.avw,P.avc,P.avd)<0.051)ty='M';
+  if(ty)avType=ty;setSeg('avt',tot===0||ty?avType:'');
+  $('avq').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.v===tot));
+  $('avnote').textContent=(tot>0&&!ty?'Custom mix from the fine-tuning sliders. ':'')+'New cars entering from now on follow this mix. Restart (or drag the time bar to the start) to run the whole evening with it.';
+  impDirty=true}
+function applyAV(tot,ty){let w=0,c=0,d=0;if(ty==='W')w=tot;else if(ty==='C')c=tot;else if(ty==='D')d=tot;
+  else{const b=Math.floor(tot/15)*5;let r=tot-3*b;w=c=d=b;if(r>=5){w+=5;r-=5}if(r>=5)c+=5}
+  avLock=true;setR('avw',0);setR('avc',0);setR('avd',0);setR('avw',w);setR('avc',c);setR('avd',d);avLock=false;avType=ty;avTop();save()}
+$('avs').addEventListener('input',e=>applyAV(+e.target.value,avType));
+$('avq').addEventListener('click',e=>{const b=e.target.closest('button');if(b)applyAV(+b.dataset.v,avType)});
+$('avt').addEventListener('click',e=>{const b=e.target.closest('button');if(b)applyAV(Math.round((P.avw+P.avc+P.avd)*100),b.dataset.v)});
+$('avrestart').onclick=()=>{reset();running=true;$('play').textContent='Pause'};
+
+// ---------- impact: this run against a baseline, plus the sweep results ----------
+const baseKey=()=>toHash().replace(/&?(avw|avc|avd|z)=[^&]*/g,'');
+function runBaseline(){if(baseRun)return;const keep={st:snapState(),cps:CPS,series,stHist,maxT,av:[P.avw,P.avc,P.avd]};
+  baseRun=keep;P.avw=P.avc=P.avd=0;const key=baseKey();reset();ffTarget=T0()+9000;
+  ffDone=()=>{BASE={series,key,name:'No AVs, same seed and settings'};[P.avw,P.avc,P.avd]=keep.av;series=keep.series;stHist=keep.stHist;CPS=keep.cps;loadState(keep.st);maxT=keep.maxT;baseRun=null;impDirty=true}}
+$('bRun').onclick=runBaseline;
+$('bSnap').onclick=()=>{if(baseRun||series.length<2)return;const tot=Math.round((P.avw+P.avc+P.avd)*100);BASE={series:series.slice(),key:baseKey(),name:`Snapshot: ${tot}% AVs, run to ${fmt(t)}`};impDirty=true};
+$('bClr').onclick=()=>{BASE=null;impDirty=true};
+function rowAt(S,T){let lo=0,hi=S.length-1,k=-1;while(lo<=hi){const m=(lo+hi)>>1;if(S[m][0]<=T+1e-6){k=m;lo=m+1}else hi=m-1}return k}
+function metricsAt(S,T){const k=rowAt(S,T);if(k<0)return null;let vh=0,ts=0;for(let i=0;i<=k;i++){vh+=S[i][5]*10/3600;ts+=S[i][1]}
+  const r=S[k];let j=k;while(j>0&&S[j][0]>r[0]-1800)j--;
+  return{tt:r[1]/60,mean:ts/(k+1)/60,hard:vh?r[2]*0.25/vh:0,out:j<k?(r[3]-S[j][3])*3600/(r[0]-S[j][0]):null,wait:r[4]}}
+function niceTicks(a,b,n){const span=(b-a)||1,s=Math.pow(10,Math.floor(Math.log10(span/n)));const st=[1,2,5,10].map(m=>m*s).find(v=>span/v<=n)||s*10;const o=[];for(let v=Math.ceil(a/st)*st;v<=b+1e-9;v+=st)o.push(+v.toFixed(6));return o}
+function chart(cv,o){const r=dpr(),W=cv.clientWidth,H=cv.clientHeight;if(!W)return;cv.width=Math.round(W*r);cv.height=Math.round(H*r);const x=cv.getContext('2d');x.setTransform(r,0,0,r,0,0);x.clearRect(0,0,W,H);
+  const L0=44,R0=10,TP=20,B0=20,pw=W-L0-R0,ph=H-TP-B0,X=v=>L0+(v-o.x0)/(o.x1-o.x0)*pw,Y=v=>TP+ph-(v-o.y0)/(o.y1-o.y0)*ph;
+  x.font='11px Overpass,sans-serif';x.fillStyle='#aeb6b1';x.textBaseline='middle';x.textAlign='right';
+  for(const v of niceTicks(o.y0,o.y1,4)){x.fillStyle='rgba(255,255,255,.1)';x.fillRect(L0,Y(v),pw,1);x.fillStyle='#aeb6b1';x.fillText(o.yf(v),L0-5,Y(v))}
+  x.textAlign='center';x.textBaseline='top';for(const v of o.xt)x.fillText(o.xf(v),clamp(X(v),L0+10,W-18),TP+ph+5);
+  if(o.vline!=null){x.fillStyle='rgba(242,194,48,.85)';x.fillRect(X(o.vline),TP,1.5,ph)}
+  for(const s of o.series){if(!s.pts.length)continue;x.strokeStyle=s.col;x.lineWidth=s.w||2;x.setLineDash(s.dash||[]);x.beginPath();s.pts.forEach(([a,b],k)=>k?x.lineTo(X(a),Y(b)):x.moveTo(X(a),Y(b)));x.stroke();x.setLineDash([]);
+    if(s.dots){x.fillStyle=s.col;for(const[a,b]of s.pts){x.beginPath();x.arc(X(a),Y(b),2.6,0,7);x.fill()}}}
+  if(o.mark){x.fillStyle='#f2c230';x.strokeStyle='#111';x.lineWidth=1.5;x.beginPath();x.arc(X(o.mark[0]),Y(o.mark[1]),5.5,0,7);x.fill();x.stroke()}
+  let lx=L0;x.textAlign='left';x.textBaseline='top';x.font='12px Overpass,sans-serif';
+  for(const[tx,c,dash]of o.leg||[]){x.strokeStyle=c;x.lineWidth=2;x.setLineDash(dash||[]);x.beginPath();x.moveTo(lx,8);x.lineTo(lx+14,8);x.stroke();x.setLineDash([]);x.fillStyle='#d5dcd8';x.fillText(tx,lx+18,1);lx+=x.measureText(tx).width+32}
+  if(o.ylab){x.fillStyle='#aeb6b1';x.textAlign='right';x.fillText(o.ylab,W-R0,1)}}
+const fmtD=(v,d)=>v==null?'–':v.toLocaleString(undefined,{maximumFractionDigits:d,minimumFractionDigits:d});
+function updImpact(){
+  const s0=T0(),bs=BASE?BASE.series:[],xe=Math.max(s0+9000,t,bs.length?bs[bs.length-1][0]:0);
+  const lp=series.map(r=>[r[0],r[1]/60]),bp=bs.map(r=>[r[0],r[1]/60]),ym=Math.max(10,...lp.map(p=>p[1]),...bp.map(p=>p[1]))*1.1;
+  const xt=[];for(let v=Math.ceil(s0/3600)*3600;v<=xe;v+=3600)xt.push(v);
+  chart($('tcmp'),{x0:s0,x1:xe,y0:0,y1:ym,xt,xf:fmt,yf:v=>v+'',ylab:'trip time, min',vline:t,
+    series:[{pts:bp,col:'#c9d1cc',dash:[5,4],w:1.8},{pts:lp,col:'#7fd69a',w:2.4}],leg:[['This run','#7fd69a'],...(BASE?[['Baseline','#c9d1cc',[5,4]]]:[])]});
+  const live=metricsAt(series,t),base=BASE?metricsAt(BASE.series,t):null;
+  const rows=[['Trip time now, min','tt',1,-1],['Mean trip so far, min','mean',1,-1],['Hard brakes per veh-hour','hard',1,-1],['Out the far end, veh/h (last 30 min)','out',0,1],['Waiting to get on','wait',0,-1]];
+  $('cmpt').tBodies[0].innerHTML=rows.map(([nm,k,d,good])=>{const a=live?live[k]:null,b=base?base[k]:null;let ch='–',cl='';
+    if(a!=null&&b!=null){const df=a-b;ch=(df>0?'+':df<0?'−':'')+fmtD(Math.abs(df),d)+(b?` (${df>0?'+':df<0?'−':''}${Math.round(Math.abs(df)/b*100)}%)`:'');if(Math.abs(df)>(d?0.05:0.5))cl=df*good>0?'good':'bad'}
+    return`<tr><td>${nm}</td><td class="n">${fmtD(a,d)}</td><td class="n">${fmtD(b,d)}</td><td class="n ${cl}">${ch}</td></tr>`}).join('');
+  let note;if(baseRun)note=`Running the no-AV baseline: ${fmt(t)} of ${fmt(s0+9000)}…`;
+  else if(!BASE)note='No baseline yet. "Run no-AV baseline" replays this seed and these settings with no AVs (about 30 seconds); "Use this run as baseline" keeps the run so far.';
+  else{note=`Baseline: ${BASE.name}.`;if(BASE.key!==baseKey())note+=' Settings other than the AV mix have changed since, so the comparison mixes two things.';
+    if(bs.length&&t>bs[bs.length-1][0])note+=` The baseline ends at ${fmt(bs[bs.length-1][0])}.`}
+  $('bnote').textContent=note;drawSweep()}
+const SWL={peak:'peak trip, min',mean:'mean trip, min',hard:'hard brakes per veh-h',out:'veh/h out',wait:'max waiting'};
+let swm='peak';
+function drawSweep(){const dem=P.dem<=0.925?85:100,D=SWEEP[dem];if(!D)return;const xs=[0,10,20,30,50,75,100];
+  const line=ty=>xs.map(s=>[s,s===0?D.none[swm]:(D[ty][s]||{})[swm]]).filter(p=>p[1]!=null);
+  const ser=[['W','#55d6f5'],['C','#f07cf0'],['D','#ffffff']].map(([ty,col])=>({ty,pts:line(ty),col,dots:true,w:2}));
+  const all=ser.flatMap(s=>s.pts.map(p=>p[1])),ym=Math.max(...all)*1.12;
+  const tot=Math.round((P.avw+P.avc+P.avd)*100),one=ser.find(s=>s.ty===avType);let mark=null;
+  if(avType!=='M'&&$('avt').querySelector('[aria-pressed=true]')&&one){const p=one.pts;for(let k=1;k<p.length;k++)if(tot<=p[k][0]){const f=(tot-p[k-1][0])/(p[k][0]-p[k-1][0]);mark=[tot,p[k-1][1]+f*(p[k][1]-p[k-1][1])];break}}
+  chart($('swc'),{x0:0,x1:100,y0:0,y1:ym,xt:[0,25,50,75,100],xf:v=>v+'%',yf:v=>v>=1000?(v/1000)+'k':v+'',ylab:SWL[swm],vline:tot,mark,series:ser,leg:[['Cautious','#55d6f5'],['Assertive','#f07cf0'],['Damping','#ffffff']]});
+  let n=`Northbound weekday PM, 4:30–6:00 PM, ${dem}% demand, mean of 3 seeds (tools/sweep.js). The yellow line is your AV share`+(mark?', the dot your type.':'; there is no sweep data for mixes.');
+  if(swm==='peak'||swm==='mean')n+=' Trip time counts cars on the freeway only: at high cautious or damping shares it drops partly because thousands of cars are held at the entrances (see Waiting).';if(P.dir!=='N'||P.per!=='pm'||P.day!=='wk')n+=' Your scenario is different, so treat these as a reference.';$('swnote').textContent=n}
+seg('swm',v=>{swm=v;drawSweep()});
+new ResizeObserver(()=>{impDirty=true}).observe($('tcmp'));
+
 // ---------- loop ----------
 let lastF=performance.now(),acc=0;
 function frame(now){
   const dt=Math.min(0.1,(now-lastF)/1000);lastF=now;
-  if(running){acc+=dt*P.speed;let n=0;while(acc>=DT&&n<160){step();acc-=DT;n++}if(n>=160)acc=0}
-  $('clock').textContent=fmt(t);drawStrip();drawZoom();requestAnimationFrame(frame);
+  if(ffTarget!==null){const end=performance.now()+30;let n=0;while(t<ffTarget-1e-6&&(n%40||performance.now()<end)){step();n++}
+    if(t>=ffTarget-1e-6){ffTarget=null;acc=0;if(ffDone){const f=ffDone;ffDone=null;f()}}}
+  else if(running){acc+=dt*P.speed;let n=0;while(acc>=DT&&n<160){step();acc-=DT;n++}if(n>=160)acc=0}
+  maxT=Math.max(maxT,t);$('clock').textContent=fmt(t);drawStrip();drawZoom();scrubUI();
+  if(Math.abs(t-impT)>=10||impDirty){impT=t;impDirty=false;updImpact()}
+  requestAnimationFrame(frame);
 }
 
 // ---------- controls ----------
@@ -551,7 +703,7 @@ function seg(id,cb){const el=$(id);el.addEventListener('click',e=>{const b=e.tar
 function setSeg(id,v){$(id).querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x.dataset.v===String(v)))}
 seg('spd',v=>P.speed=+v);seg('dir',v=>{P.dir=v;reset()});seg('per',v=>{P.per=v;reset()});seg('day',v=>{P.day=v;plan()});
 $('play').onclick=()=>{running=!running;$('play').textContent=running?'Pause':'Play'};$('reset').onclick=reset;
-const R=[['dem',v=>{P.dem=v/100;return v+'%'}],['var',v=>{P.variety=v;return v.toFixed(1)}],['noi',v=>{P.noise=v;return v.toFixed(1)}],['trk',v=>{P.truck=v/100;return v+'%'}],['avw',v=>{P.avw=v/100;capAV('avw');return v+'%'}],['avc',v=>{P.avc=v/100;capAV('avc');return v+'%'}],['avd',v=>{P.avd=v/100;capAV('avd');return v+'%'}],['rt',v=>{P.react=v;return v.toFixed(1)+' s'}],['mr',v=>{P.mrate=v;return v+' veh/h'}],['lat',v=>{P.alat=v;if(CURV)renderCurves();return(v/9.81).toFixed(2)+' g'}]];
+const R=[['dem',v=>{P.dem=v/100;impDirty=true;return v+'%'}],['var',v=>{P.variety=v;return v.toFixed(1)}],['noi',v=>{P.noise=v;return v.toFixed(1)}],['trk',v=>{P.truck=v/100;return v+'%'}],['avw',v=>{P.avw=v/100;capAV('avw');avSync();return v+'%'}],['avc',v=>{P.avc=v/100;capAV('avc');avSync();return v+'%'}],['avd',v=>{P.avd=v/100;capAV('avd');avSync();return v+'%'}],['rt',v=>{P.react=v;return v.toFixed(1)+' s'}],['mr',v=>{P.mrate=v;return v+' veh/h'}],['lat',v=>{P.alat=v;if(CURV)renderCurves();return(v/9.81).toFixed(2)+' g'}]];
 // the AV shares can't add up to more than 100%: trim the other sliders, in order
 function capAV(k){let over=Math.round((P.avw+P.avc+P.avd-1)*100);for(const o of['avw','avc','avd']){if(o===k||over<=0)continue;const cur=Math.round(P[o]*100),take=Math.min(cur,over);P[o]=(cur-take)/100;over-=take;if($(o)){$(o).value=cur-take;$(o+'O').textContent=(cur-take)+'%'}}}
 const RF={};R.forEach(([id,f])=>{RF[id]=f;const el=$(id),o=$(id+'O');const up=()=>o.textContent=f(+el.value);el.addEventListener('input',()=>{up();save()});up()});
