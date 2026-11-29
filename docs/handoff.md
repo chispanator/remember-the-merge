@@ -195,20 +195,24 @@ Two cleanups were applied to the raw OSM southbound lanes: a 36 m 6-lane blip at
 
 ```js
 [[2112,80000],   // ESTIMATE: I-37 traffic continuing north past I-35 (not a count)
- [2900,129380],  // N of I-35
- [5400,138119],  // S of Hildebrand
- [6700,139941],  // N of Hildebrand
- [9100,120476],  // N of Basse
- [10300,121661], // S of Sunset
- [11500,98867],  // S of Loop 410
- [13000,85176],  // N of Loop 410 (inside the 3-lane section; likely mainline-only between connectors)
- [13950,176296], // S of Nakoma (after both I-410 connectors merge)
- [19000,155645], // S of Brook Hollow
- [21900,158128], // S of Loop 1604
- [23900,92059]]  // S of Redland, mainline only (traffic north of 1604)
+ [2725,129380],  // 15H28101  N of I-35
+ [5376,138119],  // 15H277    S of Hildebrand
+ [6391,139941],  // 15H85     N of Hildebrand
+ [9501,120476],  // 15S69A    N of Basse
+ [10675,121661], // 15SP188   S of Sunset / S of Loop 410
+ [12069,81182],  // 15H28102  Loop 410 interchange, mainline between connectors
+ [13044,74383],  // 15H28103  N of Loop 410, before the I-410 entrances
+ [15612,155708], // 15H28104  N of Nakoma / S of Wurzbach
+ [19606,138403], // 15H23     S of Thousand Oaks
+ [21856,120233], // 15H28105  S of Loop 1604
+ [24252,92059]]  // 15SP330   N of Loop 1604, S of Redland
 ```
 
-The station positions are my placement from the station descriptions, not surveyed coordinates.
+Values are mainline only. Positions come from snapping each STARS station's coordinates to the chain (`tools/project_stations.py`). Station details, directional AADT, K/D and Tue-Thu hourly NB/SB volumes are in `data/stars-us281.json`.
+
+Until Nov 2026 this table had hand-placed positions, and five of the values included frontage roads: 98,867 at 11500, 85,176 at 13000, 176,296 at 13950 (this station is really at 15612, north of Nakoma), 155,645 at 19000 and 158,128 at 21900. Mainline-only values there are 10,000 to 38,000 lower. Results in §7 were produced with the old table.
+
+2022 is a low year at some stations because of the US 281 expansion work. 2025 mainline AADT is 140k-171k north of Loop 410 (see `data/stars-us281.json`).
 
 Other counts, for reference (2002 / 2012 / 2017 / 2019 / 2021 / 2022):
 
@@ -216,7 +220,7 @@ Other counts, for reference (2002 / 2012 / 2017 / 2019 / 2021 / 2022):
 - S of Nakoma: 158k / 189k / 190k / 195k / 116k / 176k
 - S of Loop 1604: 111k / 114k / 102k / 107k / 101k / 158k (+39% after the 2022 US 281 expansion)
 
-TxDOT moved several count stations in 2021, so some series break there.
+TxDOT moved several count stations in 2021, so some series break there. The 2022 values for S of Nakoma and S of Loop 1604 in this list include frontage roads (see above).
 
 ## 6. How the geometry was extracted (reproducible)
 
@@ -308,6 +312,19 @@ Findings:
 - **Assertive AVs are the only type that improves trip time, throughput and queues together,** but they don't reduce hard braking much: they add capacity, they don't damp waves.
 - **Ramp meters:** small help near capacity (peak 18.0 → 16.3 min at 85% demand, with almost no added waiting), almost none when over capacity.
 - **To answer "what share smooths the flow":** about 10–20% wave-damping vehicles, if smooth means far fewer hard stops. No share of these AV types fixes travel time on a corridor that's over capacity.
+
+### Mainline-only counts (Nov 2026)
+
+All results above used the old count table, which included frontage roads at five stations (§5). With the mainline-only 2022 table, weekday PM, no AVs, seed 1 (same metrics as `tools/sweep.js`, run in the browser):
+
+| Direction | Counts | Mean trip | Peak trip | Under 20 mph | Hard brakes | Out, veh/h | Max waiting | Backup |
+|---|---|---|---|---|---|---|---|---|
+| Northbound | old | 21.4 | 28.0 | 52% | 36 | 5,793 | 1,838 | 1,116 |
+| Northbound | mainline-only | 16.0 | 18.8 | 29% | 22 | 5,754 | 768 | 308 |
+| Southbound | old | 28.7 | 42.7 | 65% | 36 | 4,863 | 3,355 | 1,816 |
+| Southbound | mainline-only | 24.5 | 37.1 | 60% | 38 | 4,759 | 429 | 178 |
+
+Northbound at 100% demand now behaves roughly like the old 85% case, so the AV and ramp-meter comparisons above should be re-run before relying on them. 2022 is a construction-era low year; 2025 mainline counts (`data/stars-us281.json`) are 10–25% higher north of Loop 410.
 
 ## 8. Known gaps and next steps (ordered roughly by value)
 
