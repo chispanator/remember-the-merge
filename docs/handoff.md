@@ -75,7 +75,8 @@ Per-driver parameters (σ scaled by the "Variety" slider, `vr`):
 | Curve-comfort multiplier `lat` | 1 ± 0.18·vr | |
 | MOBIL politeness `p` | 0.25 ± 0.2·vr | |
 
-- **Inattention noise:** an Ornstein–Uhlenbeck acceleration wobble, `n ← 0.96n + 0.28·N(0,1)·noise·0.5`, applied to human drivers (not AVs).
+- **Inattention noise:** an Ornstein–Uhlenbeck acceleration wobble, `n ← 0.96n + 0.28·N(0,1)·noise·0.5`, applied to human drivers (not AVs). Default `noise` = 0.3 (was 0.5 before reaction time was added).
+- **Reaction time:** a first-order lag on human acceleration, `a_applied += (a_wanted − a_applied)·min(1, DT/τ)`, with `τ = react × τF`, `react` default 0.6 s (slider 0–1.5) and per-driver `τF = 1 ± 0.25·vr` (0.6–1.4). Braking harder than 4 m/s² bypasses the lag. A pure 0.8 s delay (replaying the acceleration chosen 0.8 s earlier) was tried first and made the corridor collapse (42 min mean trip); a delay with trend-anticipation was worse. The lag with `react` 0.6 and `noise` 0.3 reproduces the earlier baseline (about 21 min mean, 29 min peak, seeds 1–2).
 - **Time step:** 0.25 s. Ballistic update with overlap clamping, front to back, in each lane.
 
 ### Lane changes: MOBIL (Kesting, Treiber & Helbing 2007)
@@ -92,17 +93,18 @@ Per-driver parameters (σ scaled by the "Variety" slider, `vr`):
 
 Two sliders set the share of passenger cars (not trucks) that are AVs; together they cap at 100%. The driving styles are assumptions for experimenting, not measured from either fleet. Every AV of a type is identical (no spread from the Variety slider).
 
-| Param | Cautious (Waymo-style, `W`) | Assertive (Cybercab-style, `C`) |
-|---|---|---|
-| Desired-speed factor `f` | 1.00 | 1.05 |
-| Time gap `T` (s) | 1.6 | 1.0 |
-| Max accel `a` / comfortable decel `b` (m/s²) | 1.0 / 1.5 | 1.4 / 2.0 |
-| Curve-comfort `lat` | 0.85 | 1.0 |
-| MOBIL politeness `p` / threshold | 0.5 / 0.45 | 0.15 / 0.15 |
+| Param | Cautious (Waymo-style, `W`) | Assertive (Cybercab-style, `C`) | Wave-damping (CIRCLES-style, `D`) |
+|---|---|---|---|
+| Desired-speed factor `f` | 1.00 | 1.05 | 1.00 |
+| Time gap `T` (s) | 1.6 | 1.0 | 1.2 |
+| Max accel `a` / comfortable decel `b` (m/s²) | 1.0 / 1.5 | 1.4 / 2.0 | 1.0 / 1.5 |
+| Curve-comfort `lat` | 0.85 | 1.0 | 0.9 |
+| MOBIL politeness `p` / threshold | 0.5 / 0.45 | 0.15 / 0.15 | 0.4 / 0.4 |
 
-- No inattention noise.
+- No inattention noise and no reaction lag.
+- Wave damping (`D` only): `vt` tracks the mean speed of cars in the same lane within 400 m ahead with a 15 s time constant, and the desired speed is capped at `max(vt + 1.5 m/s, 5 m/s)`. With nobody ahead, `vt` relaxes toward the normal desired speed.
 - Multi-anticipation: acceleration is the minimum of IDM against the leader and IDM against the second car ahead (gap measured past the leader, never shorter than the gap to the leader).
-- Close-up marks them with a cyan (W) or magenta (C) dot. URL keys `avw`, `avc` (percent).
+- Close-up marks them with a cyan (W), magenta (C) or white (D) dot. URL keys `avw`, `avc`, `avd` (percent); the three together cap at 100%.
 
 ### Curves
 
@@ -112,6 +114,8 @@ Two sliders set the share of passenger cars (not trucks) that are AVs; together 
 ### Ramps
 
 - **Merging:** cars insert into the rightmost lane, two right lanes for 2-lane ramps. If the ramp adds a lane, the zone is [s+5, s+200] m; otherwise [s+30, s+280] m. The car takes the largest gap that meets the minimum front and back gaps and the follower-braking limit.
+- **Storage:** each on-ramp holds `lanes × 35` vehicles (`× 80` for freeway connectors), estimated, not measured. Queue beyond that is reported as backed up past the ramp (onto the frontage road or the other freeway). It still enters eventually; the spillback's effect on those roads isn't modeled.
+- **Ramp meters** (toggle, off by default; URL `mtr`, rate `mr`): local entrances only, one release per `3600 / (rate × lanes)` s, rate default 900 veh/h per lane. A meter stops holding cars while its queue exceeds storage (queue flush).
 - **Forced (zipper) merge:** when a ramp queue is over 8 vehicles, gap requirements drop 40% and the allowed follower braking rises to −6 m/s².
 - **Exiting:** each car gets its exit at entry by sampling each downstream exit's `pOff`. A car exits if it reaches the ramp in the ramp's lanes, or in the adjacent lane when that ramp drops a lane. Otherwise it misses the exit and continues. Exiting cars slow toward 24 m/s over the last 200 m.
 - **Entry at the upstream end:** a Poisson stream at the boundary flow, inserted into the lane with the biggest gap, with a queue when there is no room.
@@ -148,7 +152,7 @@ All positions are **meters along each direction's mainline chain** from the OSM 
 lanes: [[2112,2476,3],[2476,2589,4],[2589,2656,3],[2656,3907,4],[3907,6381,3],[6381,8862,4],[8862,8996,5],[8996,10462,4],[10462,11287,5],[11287,11748,4],[11748,13425,3],[13425,13735,4],[13735,14116,5],[14116,15268,4],[15268,15891,5],[15891,17753,4],[17753,18169,5],[18169,18838,4],[18838,19216,5],[19216,21077,4],[21077,21298,5],[21298,22202,4]]
 speed (mph): [[2112,6825,60],[6825,22202,65]]
 ramps [pos, type, lanes, name, isFreewayConnector]:
- [2476,'on',1,'I-35'],[2656,'on',1,'I-35'],[3286,'on',1,'Josephine'],[3907,'off',1,"St. Mary's"],[5035,'on',1,"St. Mary's"],
+ [2476,'on',1,'I-35',1],[2656,'on',1,'I-35',1],[3286,'on',1,'Josephine'],[3907,'off',1,"St. Mary's"],[5035,'on',1,"St. Mary's"],
  [5631,'off',1,'Hildebrand'],[6381,'on',1,'Hildebrand'],[8563,'off',1,'Basse East'],[8996,'off',1,'West Basse'],
  [9748,'off',1,'Jones-Maltsberger'],[10462,'on',2,'Basse / J-M'],[11287,'off',2,'I-410',1],[11748,'off',2,'Airport Blvd'],
  [12199,'off',1,'Airport'],[12596,'off',1,'Isom'],[13425,'on',1,'from I-410',1],[13735,'on',1,'from I-410',1],
@@ -182,6 +186,8 @@ curves:
  [21050,21525,1772,'Brackenridge golf course'],[21525,22275,860,"St. Mary's"],[22300,22950,741,'Josephine S-curve'],
  [23050,23322,868,'Pearl']
 ```
+
+The two northbound I-35 entrances (2476, 2656) are flagged as freeway connectors. They were missing the flag until Nov 2026, so they had been capped at 1,000 veh/h each like local ramps.
 
 Two cleanups were applied to the raw OSM southbound lanes: a 36 m 6-lane blip at 9946 and an 89 m 5-lane blip at 16786 were merged into the surrounding segments.
 
@@ -247,7 +253,9 @@ Results below are from single random runs; treat them as directional.
 - **Ramp queues** can grow into the hundreds, mostly on the I-410 connectors and the I-35 connectors. That means demand exceeds what the merge can absorb; on the real road it backs up onto I-410 or the frontage roads.
 - **Known IDM behavior:** speeds drop noticeably as flow approaches capacity, so free flow at moderate volume is around 58–62 mph.
 
-### AV share sweep (Nov 2026)
+### AV share sweep, first pass (Nov 2026; superseded below)
+
+Run before reaction time, the wave-damping type, ramp storage and the I-35 connector fix.
 
 `tools/sweep.js`, northbound weekday PM, 3 seeds per point, metrics over 4:30–6:00 PM. "Waiting" is the most vehicles queued to get on (upstream end plus all on-ramps) at any moment.
 
