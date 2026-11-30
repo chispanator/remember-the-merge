@@ -103,7 +103,7 @@ Optional shares of human passenger cars (`P.camp`, `P.weave`, URL `camp`, `weave
 - Which drivers: one uniform per car from `hash32(c.id,31)`. Campers come from the bottom of the range and weavers from the top, so raising a share only adds drivers, and no stream draws change.
 - **Campers (`c.bh='K'`):** desired-speed factor capped at 1.02, politeness 0, no keep-right bias (`c.kr=0`). In `tryLC`, if nobody is within 150 m ahead, or the car ahead isn't slower, they make no discretionary change at all. Mandatory moves (exits, lane ends) are unchanged.
 - **Weavers (`c.bh='V'`):** aggressiveness `g = wag × U(0.6, 1.4)`. Desired-speed factor +0.08g, time gap × (1 − 0.25g) (min 0.6 s), acceleration +0.3g, politeness 0, no keep-right bias, threshold `lcT = 0.2 − 0.1g` (min 0.02), minimum gap 2/(1+g) m (min 0.8), accepts new-follower braking up to 4·(1+0.4g) m/s², and re-checks and cooldowns scaled by 1/(1+1.2g).
-- First look (seed 1, 4:30–6:00 PM, one seed only):
+- First look (seed 1 only; see the 3-seed sweep in §7):
   - 15% campers: mean trip 18.5 vs 17.8 min, hard braking +16%. Campers change lanes about a third less than other drivers.
   - 10% weavers at 1.5×: weavers average 39 mph against about 32 mph for everyone else, with 2.5× the lane changes and 40% of their time in the left lane. Corridor trip time didn't get worse on this seed.
   - Neither result has been swept over seeds yet.
@@ -384,6 +384,47 @@ Findings (the earlier conclusions hold, with the curve now extended to 100%):
 - **Near capacity (85% demand), 20–30% wave-damping is the sweet spot:** hard brakes 23 → 7–9, with trip time and queues about the same or slightly better. Above 50% it makes trips slower.
 - **Ramp meters** make almost no difference with these counts at either demand level.
 - **"What share smooths the flow":** 10–20% wave-damping vehicles, if smooth means far fewer hard stops. Only assertive (short-gap) AVs shorten trips without holding traffic back.
+
+### Lane campers and weavers sweep (Nov 2026)
+
+Northbound weekday PM, 100% demand, 4:30–6:00 PM, seeds 1–3, run in the browser with the same metrics as `tools/sweep.js`. Raw runs are in `data/sweeps/nb-pm-2025-behavior.csv`; tables are from `python tools/summarize_behavior.py`. The no-rule-breaker baseline is identical to the AV sweep's "No AVs" row (19.1 / 24.9 min, 6,252 veh/h), so the two sweeps compare directly. Seed-to-seed spread is about ±0.5 min on mean trip and ±1.5 min on peak trip, so changes under about 3% are noise.
+
+| Campers | Weavers | Aggressiveness | Mean trip | Peak trip | Hard brakes | Out, veh/h | Max waiting |
+|---|---|---|---|---|---|---|---|
+| 0% | 0% | - | 19.1 | 24.9 | 28.3 | 6,252 | 1,900 |
+| 5% | 0% | - | 19.6 (+3%) | 25.2 (+1%) | 28.3 (+0%) | 6,186 | 1,921 |
+| 10% | 0% | - | 19.3 (+1%) | 25.4 (+2%) | 28.6 (+1%) | 6,203 | 1,876 |
+| 15% | 0% | - | 19.3 (+1%) | 23.8 (−4%) | 28.9 (+2%) | 6,160 | 1,821 |
+| 25% | 0% | - | 18.8 (−1%) | 24.8 (−0%) | 27.6 (−2%) | 6,219 | 1,758 |
+| 40% | 0% | - | 18.4 (−4%) | 24.7 (−1%) | 27.0 (−5%) | 6,145 | 1,719 |
+| 0% | 5% | 1.0 | 18.7 (−2%) | 23.5 (−5%) | 28.9 (+2%) | 6,234 | 1,656 |
+| 0% | 10% | 0.5 | 19.1 (−0%) | 24.7 (−1%) | 29.6 (+5%) | 6,283 | 1,552 |
+| 0% | 10% | 1.0 | 19.0 (−0%) | 25.5 (+3%) | 30.9 (+9%) | 6,200 | 1,518 |
+| 0% | 10% | 1.5 | 18.3 (−4%) | 22.6 (−9%) | 29.8 (+5%) | 6,359 | 1,364 |
+| 0% | 10% | 2.0 | 18.8 (−1%) | 25.2 (+1%) | 32.5 (+15%) | 6,227 | 1,326 |
+| 0% | 20% | 1.0 | 18.1 (−5%) | 22.9 (−8%) | 32.2 (+14%) | 6,323 | 1,244 |
+| 0% | 30% | 1.0 | 17.4 (−9%) | 21.2 (−15%) | 32.1 (+13%) | 6,349 | 1,102 |
+| 15% | 10% | 1.0 | 18.6 (−3%) | 23.1 (−7%) | 29.0 (+3%) | 6,315 | 1,421 |
+
+Per driver type (human passenger cars, 3-seed means): mph / lane changes per vehicle-hour / hard-brake events per vehicle-hour / share of time in the left lane.
+
+| Scenario | Typical drivers | Campers | Weavers |
+|---|---|---|---|
+| None | 29.0 / 26.9 / 12.4 / 0.20 | | |
+| 15% campers | 28.6 / 27.4 / 12.6 / 0.19 | 28.7 / 18.7 / 12.0 / 0.24 | |
+| 40% campers | 28.8 / 28.0 / 12.2 / 0.18 | 29.2 / 19.2 / 11.4 / 0.22 | |
+| 10% weavers ×0.5 | 29.9 / 29.2 / 13.5 / 0.19 | | 34.9 / 55.9 / 12.8 / 0.35 |
+| 10% weavers ×1.0 | 30.0 / 29.5 / 14.2 / 0.19 | | 35.9 / 71.3 / 14.4 / 0.38 |
+| 10% weavers ×2.0 | 30.7 / 31.1 / 15.4 / 0.20 | | 37.6 / 103.0 / 19.0 / 0.40 |
+| 30% weavers ×1.0 | 35.2 / 36.1 / 16.9 / 0.18 | | 40.4 / 87.5 / 17.9 / 0.36 |
+| 15% campers + 10% weavers | 31.0 / 30.8 / 13.8 / 0.19 | 31.1 / 20.8 / 13.0 / 0.23 | 36.9 / 75.5 / 14.2 / 0.36 |
+
+Findings:
+
+- **Lane campers make no measurable difference, even at 40%.** They change lanes about 30% less and sit in the left lane a bit more (23% of the time against 19–20%), but trip time, hard braking and throughput stay within seed noise. This is probably the model, not the road. Campers only stay put when the road ahead is open, which is rare in the rush; their desired speed (≤1.02× the limit) is close to everyone else's (1.07× on average); and passing on the right costs nothing in MOBIL. What the model leaves out is the real cost: the slowdown and conflicts when faster drivers queue behind a camper and dart right.
+- **Weavers raise hard braking by 5–15%,** growing with share and aggressiveness. Weavers make 2–4× as many lane changes and spend about 38% of their time in the left lane.
+- **Weavers gain 6–9 mph over typical drivers in the same traffic** (about 36 against 30 mph at 10%), more as they get more aggressive.
+- **But corridor trip time improves with more weavers** (−9% mean and −15% peak at 30%), and typical drivers get faster too. This comes from capacity, not weaving: weavers keep shorter time gaps (down to 0.6 s), which packs more cars per lane, the same mechanism that makes assertive AVs help. The model has no crashes or crash risk, so short gaps cost nothing here. Don't read it as "weaving helps traffic". Separating the gap effect from the lane-change effect (weavers with normal gaps) is a cheap next run.
 
 ## 8. Known gaps and next steps (ordered roughly by value)
 
