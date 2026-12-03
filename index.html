@@ -186,7 +186,7 @@ td input{width:5.5em;font:16px Overpass,system-ui,sans-serif;padding:5px 6px;bor
         <div class="rng big"><label for="avs">Share of passenger cars</label><output id="avsO">0%</output><input type="range" id="avs" min="0" max="100" step="5" value="0"></div>
         <div class="quick" id="avq" role="group" aria-label="Quick AV share"><button data-v="0">0%</button><button data-v="10">10%</button><button data-v="25">25%</button><button data-v="50">50%</button><button data-v="75">75%</button><button data-v="100">100%</button></div>
         <div class="seg" id="avt" role="group" aria-label="AV type"><button data-v="W" aria-pressed="true">Cautious</button><button data-v="C">Assertive</button><button data-v="D">Wave-damping</button><button data-v="M">Even mix</button></div>
-        <div class="dots"><span><i style="background:#55d6f5"></i>Cautious: 1.6 s gap, gentle</span><span><i style="background:#f07cf0"></i>Assertive: 1.0 s gap, quick</span><span><i style="background:#fff"></i>Wave-damping: coasts into slowdowns</span></div>
+        <div class="dots"><span><i style="background:#55d6f5"></i>Cautious: 1.2 s gap, gentle</span><span><i style="background:#f07cf0"></i>Assertive: 0.75 s gap, quick</span><span><i style="background:#fff"></i>Wave-damping: coasts into slowdowns</span></div>
         <small class="note" id="avnote">New cars entering from now on follow this mix. Restart (or drag the time bar to the start) to run the whole evening with it.</small>
         <button class="btn" id="avrestart">Restart with this mix</button>
       </div>
@@ -252,9 +252,9 @@ td input{width:5.5em;font:16px Overpass,system-ui,sans-serif;padding:5px 6px;bor
       </div>
       <div class="grp">
         <p class="gl">AV mix, fine-tuning</p>
-        <div class="rng"><label for="avw">Cautious AVs (Waymo-style)</label><output id="avwO">0%</output><input type="range" id="avw" min="0" max="100" step="5" value="0"><small>1.6 s gap, holds the limit, gentle braking, polite. <span style="color:#1aa6c8;font-weight:800">●</span> cyan dot in the close-up.</small></div>
-        <div class="rng"><label for="avc">Assertive AVs (Cybercab-style)</label><output id="avcO">0%</output><input type="range" id="avc" min="0" max="100" step="5" value="0"><small>1.0 s gap, a little over the limit, quicker to accelerate. <span style="color:#d24fd2;font-weight:800">●</span> magenta dot.</small></div>
-        <div class="rng"><label for="avd">Wave-damping AVs (CIRCLES-style)</label><output id="avdO">0%</output><input type="range" id="avd" min="0" max="100" step="5" value="0"><small>Human-sized 1.2 s gap, but never faster than the smoothed speed of traffic 400 m ahead, so they coast into slowdowns. <span style="color:#8c96a0;font-weight:800">●</span> white dot.</small></div>
+        <div class="rng"><label for="avw">Cautious AVs (Waymo-style)</label><output id="avwO">0%</output><input type="range" id="avw" min="0" max="100" step="5" value="0"><small>1.2 s gap, holds the limit, gentle braking, polite. <span style="color:#1aa6c8;font-weight:800">●</span> cyan dot in the close-up.</small></div>
+        <div class="rng"><label for="avc">Assertive AVs (Cybercab-style)</label><output id="avcO">0%</output><input type="range" id="avc" min="0" max="100" step="5" value="0"><small>0.75 s gap, a little over the limit, quicker to accelerate. <span style="color:#d24fd2;font-weight:800">●</span> magenta dot.</small></div>
+        <div class="rng"><label for="avd">Wave-damping AVs (CIRCLES-style)</label><output id="avdO">0%</output><input type="range" id="avd" min="0" max="100" step="5" value="0"><small>Human-sized 0.9 s gap, but never faster than the smoothed speed of traffic 400 m ahead, so they coast into slowdowns. <span style="color:#8c96a0;font-weight:800">●</span> white dot.</small></div>
         <small class="note">Share of passenger cars for a custom mix; the AV card above sets them in one go. Together they max out at 100%. AVs have no speed wobble and watch two cars ahead. Both driving styles are assumptions for experimenting, not measured from either fleet.</small>
       </div>
       <div class="grp">
@@ -288,14 +288,14 @@ td input{width:5.5em;font:16px Overpass,system-ui,sans-serif;padding:5px 6px;bor
       <h2>How the model works</h2>
       <ul>
         <li><b>Geometry:</b> every lane add, lane drop, entrance and exit from OpenStreetMap, separately for each direction. Lanes added at an entrance and dropped at the next exit become weaving sections, as they are on the road.</li>
-        <li><b>Car following:</b> the Intelligent Driver Model. Each driver accelerates toward a desired speed and brakes to keep a time gap to the car ahead.</li>
-        <li><b>Lane changes:</b> MOBIL. A driver moves over when it gains enough without making the new follower brake hard. Drivers heading for an exit work right; drivers in a lane that is about to end work left.</li>
+        <li><b>Car following:</b> the Intelligent Driver Model. Each driver accelerates toward a desired speed and brakes to keep a time gap to the car ahead (0.9 s on average, ±0.3 s between drivers; calibrated so a lane carries about 2,000 cars an hour before breaking down, as real freeway lanes do).</li>
+        <li><b>Lane changes:</b> MOBIL. A driver moves over when it gains enough without making the new follower brake hard. Drivers heading for an exit work right; drivers in a lane that is about to end work left, starting 1,800 m (about a mile) out, as the signs ask.</li>
         <li><b>Lane campers and weavers:</b> optional shares of human drivers. Campers stay in any lane with open road ahead, ignore the keep-right habit and never yield to faster cars behind. Weavers want more speed, follow closer, ignore the cars they cut in front of and take smaller gaps; one slider scales all of that. Everyone else leans slightly toward keeping right and gives some weight to the cars behind them.</li>
         <li><b>Curves:</b> each driver's curve speed is √(a·R), scaled by a personal caution factor, and they start slowing up to 700 m before the curve.</li>
-        <li><b>Autonomous vehicles:</b> two assumed driving styles, not measured from either fleet. Cautious (Waymo-style): 1.6 s gap, holds the limit, gentle acceleration and braking, slower in curves, polite and reluctant to change lanes. Assertive (Cybercab-style): 1.0 s gap, 5% over the limit, quicker, less yielding. Wave-damping (CIRCLES-style): human-sized 1.2 s gap, but its target speed never exceeds the smoothed average speed of traffic in the 400 m ahead, plus 1.5 m/s. All three have no speed wobble, react instantly and also brake for the car two ahead.</li>
+        <li><b>Autonomous vehicles:</b> two assumed driving styles, not measured from either fleet. Cautious (Waymo-style): 1.2 s gap, holds the limit, gentle acceleration and braking, slower in curves, polite and reluctant to change lanes. Assertive (Cybercab-style): 0.75 s gap, 5% over the limit, quicker, less yielding. Wave-damping (CIRCLES-style): human-sized 0.9 s gap, but its target speed never exceeds the smoothed average speed of traffic in the 400 m ahead, plus 1.5 m/s. All three have no speed wobble, react instantly and also brake for the car two ahead.</li>
         <li><b>Reaction time:</b> people don't respond at once: each driver's actual acceleration catches up with the one they want over their reaction time (0.6 s by default, ±25% between drivers), except when they need to brake harder than 4 m/s². Late responses are what turn small slowdowns into stop-and-go waves.</li>
         <li><b>Ramps:</b> each entrance holds an estimated 35 cars per lane (80 on freeway connectors); beyond that, the queue counts as backed up onto the frontage road or the other freeway. Optional meters on local entrances release one car per lane at a set rate, and stop holding cars once the ramp is full.</li>
-        <li><b>Demand:</b> 2025 TxDOT daily counts (mainline only) × a peak-hour share (6–7%) × 56% in the peak direction, plus 10% on weekdays. Ramp volumes are set so the mainline matches each count station, on top of a base exchange at every interchange.</li>
+        <li><b>Demand:</b> 2025 TxDOT daily counts (mainline only) × a peak-hour share (6–7%) × 56% in the peak direction, plus 10% on weekdays. How that rises and falls through the rush follows TxDOT's measured hourly counts north of Basse. Ramp volumes are set so the mainline matches each count station (and the first station past each end), on top of a base exchange at every interchange.</li>
       </ul>
     </div>
     <div>
@@ -360,7 +360,12 @@ const limitAt=s=>{for(const r of SPD)if(s<r[1])return r[2];return SPD[SPD.length
 const aadtNB=nb=>{if(nb<=STN[0][0])return STN[0][1];for(let k=1;k<STN.length;k++){const[a,va]=STN[k-1],[b,vb]=STN[k];if(nb<=b)return va+(vb-va)*(nb-a)/(b-a)}return STN[STN.length-1][1]};
 const hourly=()=>PER[P.per].K*(P.per==='mid'?0.5:0.56)*(P.day==='wk'?1.1:1);
 const Q=s=>aadtNB(G.toNB(absOf(s)))*hourly();
-const factor=t=>{const p=PER[P.per];if(p.peak===null)return 1;const d=(t-p.peak*3600)/3000;return 0.7+0.3*Math.exp(-d*d)};
+// Shape of the rush through the hour, from TxDOT's measured hourly counts at A188 (N of Basse), mean of Oct 28-30 2025,
+// by direction. Normalized so the busiest hour of the period gets the peak-hour volume.
+const HP={N:[832,738,601,483,953,1741,3754,4846,4967,3852,3749,4238,4115,4653,4903,5389,5516,5228,3904,3943,3333,2650,2591,1406],
+  S:[692,520,540,427,916,2543,4180,6081,5112,4808,4297,4343,4169,4467,4689,5171,4523,3966,3966,3264,2373,1889,1461,888]};
+const factor=t=>{const p=PER[P.per];if(p.peak===null)return 1;const A=HP[P.dir],h=t/3600-0.5,i=Math.floor(h),f=h-i,h0=Math.floor(p.start);
+  let pk=0;for(let k=h0;k<h0+4;k++)pk=Math.max(pk,A[k]);return(A[(i+24)%24]*(1-f)+A[(i+25)%24]*f)/pk};
 
 function plan(){
   G=GEO[P.dir];L=G.b-G.a;
@@ -374,11 +379,13 @@ function plan(){
   for(let k=1;k<LSEG.length;k++){const nb=LSEG[k-1][2],na=LSEG[k][2];for(let i=na;i<nb;i++)ENDS[i].push(LSEG[k][0])}
   // ramp volumes: base exchange, then adjusted so the mainline meets each count station
   const st=STN.map(([nb])=>{const s=(P.dir==='N'?nb:25640-nb)-G.a;return s}).filter(s=>s>0&&s<L).sort((a,b)=>a-b);
+  const beyond=STN.map(([nb])=>(P.dir==='N'?nb:25640-nb)-G.a).filter(s=>s>=L).sort((a,b)=>a-b)[0];
   const marks=[0,...st,L];q0=Q(0);let q=q0;
   for(let k=1;k<marks.length;k++){
     const rs=RAMPS.filter(r=>r.s>marks[k-1]&&r.s<=marks[k]);let qq=q;
     for(const r of rs){const w=r.fwy?0.12:0.06;if(r.type==='off'){r.off=w*qq;qq-=r.off}else{r.on=w*qq;qq+=r.on}}
-    if(k<marks.length-1){const d=Q(marks[k])-qq;const pool=rs.filter(r=>d>0?r.type==='on':r.type==='off');
+    const tgt=k<marks.length-1?Q(marks[k]):beyond!==undefined?Q(beyond):null;
+    if(tgt!==null){const d=tgt-qq;const pool=rs.filter(r=>d>0?r.type==='on':r.type==='off');
       const tot=pool.reduce((s,r)=>s+(r.fwy?3:1),0);for(const r of pool){const sh=Math.abs(d)*(r.fwy?3:1)/tot;if(d>0)r.on+=sh;else r.off+=sh}}
     for(const r of rs){if(r.type==='on')r.on=Math.min(r.on,r.fwy?1700*r.lanes:1000);if(r.type==='off'){r.pOff=clamp(r.off/Math.max(q,1),0,0.85);q-=r.pOff*q}else q+=r.on}}
   buildEnds();
@@ -386,13 +393,13 @@ function plan(){
 function buildEnds(){}
 const laneEnd=(i,s)=>{if(i>=MAXL)return -1;for(const e of ENDS[i])if(e>s)return e;return Infinity};
 function assignExit(c){c.exit=-1;for(let j=0;j<RAMPS.length;j++){const r=RAMPS[j];if(r.type==='off'&&r.pOff>0&&r.s>c.x+300&&rnd(c.rng)<r.pOff){c.exit=j;return}}}
-const AVP={W:{f:1.0,T:1.6,a:1.0,b:1.5,lat:0.85,pol:0.5,lcT:0.45},C:{f:1.05,T:1.0,a:1.4,b:2.0,lat:1.0,pol:0.15,lcT:0.15},D:{f:1.0,T:1.2,a:1.0,b:1.5,lat:0.9,pol:0.4,lcT:0.4,damp:true}};
+const AVP={W:{f:1.0,T:1.2,a:1.0,b:1.5,lat:0.85,pol:0.5,lcT:0.45},C:{f:1.05,T:0.75,a:1.4,b:2.0,lat:1.0,pol:0.15,lcT:0.15},D:{f:1.0,T:0.9,a:1.0,b:1.5,lat:0.9,pol:0.4,lcT:0.4,damp:true}};
 function makeCar(x,lane,v,src){
   // a fixed number of draws per car, whatever the settings, so streams stay aligned across scenarios
   const vr=P.variety,u1=rnd(src),u2=rnd(src),gf=gauss(src),gT=gauss(src),ga=gauss(src),gb=gauss(src),gl=gauss(src),gp=gauss(src);
   const truck=u1<P.truck,av=truck?0:u2<P.avw?'W':u2<P.avw+P.avc?'C':u2<P.avw+P.avc+P.avd?'D':0;
   const c={x,v,lane,truck,av,len:truck?16:4.8,s0:2,f:clamp(1.07+0.06*vr*gf,0.85,1.3),
-    T:clamp(1.2+0.3*vr*gT,0.7,2.4)+(truck?0.4:0),
+    T:clamp(0.9+0.3*vr*gT,0.6,2.4)+(truck?0.4:0),
     a:truck?0.6:clamp(1.0+0.3*vr*ga,0.5,2),b:truck?1.3:clamp(1.6+0.3*vr*gb,1,2.5),
     lat:clamp(1+0.18*vr*gl,0.6,1.5),pol:clamp(0.25+0.2*vr*gp,0,0.8),lcT:0.2,damp:false,vt:v,tauF:1,al:0,noise:0,cool:0,brakeT:0,acc:0,v0e:28,t0:-1,
     rng:{s:hash32(rnd(src)*4294967296>>>0,7)}};
@@ -442,8 +449,8 @@ function tryLC(c){
   let bR=0,bL=0,noL=false,urgent=false;
   if(c.exit>=0){const d=RAMPS[c.exit].s-c.x;if(d<2000){noL=true;bR=0.4+2.6*(1-d/2000);if(d<250)urgent=true}}
   const e=laneEnd(c.lane,c.x),de=e-c.x;
-  if(de<900&&!exitsAt(c,e)){bL=0.4+3*(1-de/900);if(de<120)urgent=true}
-  const rightEnds=j=>{const er=laneEnd(j,c.x);return er-c.x<900&&!exitsAt(c,er)};
+  if(de<1800&&!exitsAt(c,e)){bL=0.4+3*(1-de/1800);if(de<120)urgent=true}
+  const rightEnds=j=>{const er=laneEnd(j,c.x);return er-c.x<1800&&!exitsAt(c,er)};
   if(bL>0){if(mobil(c,c.lane-1,bL,urgent))moveCar(c,c.lane-1);return}
   if(bR>0){if(!rightEnds(c.lane+1)||exitsAt(c,laneEnd(c.lane+1,c.x))){if(mobil(c,c.lane+1,bR,urgent))moveCar(c,c.lane+1)}return}
   // lane campers: with open road ahead (no one within 150 m, or the car ahead isn't slower) they stay put
@@ -755,7 +762,7 @@ function drawSweep(){const dem=P.dem<=0.925?85:100,D=SWEEP[dem];if(!D)return;con
   const tot=Math.round((P.avw+P.avc+P.avd)*100),one=ser.find(s=>s.ty===avType);let mark=null;
   if(avType!=='M'&&$('avt').querySelector('[aria-pressed=true]')&&one){const p=one.pts;for(let k=1;k<p.length;k++)if(tot<=p[k][0]){const f=(tot-p[k-1][0])/(p[k][0]-p[k-1][0]);mark=[tot,p[k-1][1]+f*(p[k][1]-p[k-1][1])];break}}
   chart($('swc'),{x0:0,x1:100,y0:0,y1:ym,xt:[0,25,50,75,100],xf:v=>v+'%',yf:v=>v>=1000?(v/1000)+'k':v+'',ylab:SWL[swm],vline:tot,mark,series:ser,leg:[['Cautious','#55d6f5'],['Assertive','#f07cf0'],['Damping','#ffffff']]});
-  let n=`Northbound weekday PM, 4:30–6:00 PM, ${dem}% demand, mean of 3 seeds (tools/sweep.js). The yellow line is your AV share`+(mark?', the dot your type.':'; there is no sweep data for mixes.');
+  let n=`Northbound weekday PM, 4:30–6:00 PM, ${dem}% demand, mean of 3 seeds (tools/sweep.js), run before the December 2026 recalibration, so treat levels as approximate. The yellow line is your AV share`+(mark?', the dot your type.':'; there is no sweep data for mixes.');
   if(swm==='peak'||swm==='mean')n+=' Trip time counts cars on the freeway only: at high cautious or damping shares it drops partly because thousands of cars are held at the entrances (see Waiting).';if(P.dir!=='N'||P.per!=='pm'||P.day!=='wk')n+=' Your scenario is different, so treat these as a reference.';$('swnote').textContent=n}
 seg('swm',v=>{swm=v;drawSweep()});
 new ResizeObserver(()=>{impDirty=true}).observe($('tcmp'));

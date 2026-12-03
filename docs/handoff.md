@@ -73,7 +73,7 @@ Per-driver parameters (σ scaled by the "Variety" slider, `vr`):
 | Param | Cars | Trucks |
 |---|---|---|
 | Desired-speed factor `f` × limit | 1.07 ± 0.06·vr (0.85–1.3) | capped at 63 mph |
-| Time gap `T` (s) | 1.2 ± 0.3·vr (0.7–2.4) | +0.4 |
+| Time gap `T` (s) | 0.9 ± 0.3·vr (0.6–2.4); was 1.2 (0.7–2.4) before the Dec 2026 recalibration | +0.4 |
 | Max accel `a` (m/s²) | 1.0 ± 0.3·vr | 0.6 |
 | Comfortable decel `b` (m/s²) | 1.6 ± 0.3·vr | 1.3 |
 | Length (m) | 4.8 | 16 |
@@ -91,7 +91,7 @@ Per-driver parameters (σ scaled by the "Variety" slider, `vr`):
 - Safety: new follower's deceleration must stay above −4 m/s² (−6 when urgent)
 - Lanes are indexed from the median: **0 = leftmost**, and the rightmost lane is `countAt(s) − 1`. Lanes are added and dropped **on the right**.
 - **Exiting drivers:** from 2,000 m before the exit, a bias toward moving right ramps from 0.4 to 3.0, and they won't move left.
-- **Lane ending ahead:** within 900 m, a bias toward moving left ramps from 0.4 to 3.4, and drivers won't move into a lane that is about to end.
+- **Lane ending ahead:** within 1,800 m (900 m before the Dec 2026 recalibration), a bias toward moving left ramps from 0.4 to 3.4, and drivers won't move into a lane that is about to end.
 - **Discretionary changes:** small keep-right bias (0.1), and a −0.1 bias against moving left.
 - Each driver re-evaluates every 0.7–1.3 s, with a 3–5 s cooldown after a change.
 - Politeness `p` varies by driver (0.25 ± 0.2, 0–0.8), so low-politeness drivers already tend to stay put when someone faster is behind them. Passing on the right is allowed.
@@ -115,7 +115,7 @@ Two sliders set the share of passenger cars (not trucks) that are AVs; together 
 | Param | Cautious (Waymo-style, `W`) | Assertive (Cybercab-style, `C`) | Wave-damping (CIRCLES-style, `D`) |
 |---|---|---|---|
 | Desired-speed factor `f` | 1.00 | 1.05 | 1.00 |
-| Time gap `T` (s) | 1.6 | 1.0 | 1.2 |
+| Time gap `T` (s) | 1.2 (was 1.6) | 0.75 (was 1.0) | 0.9 (was 1.2) |
 | Max accel `a` / comfortable decel `b` (m/s²) | 1.0 / 1.5 | 1.4 / 2.0 | 1.0 / 1.5 |
 | Curve-comfort `lat` | 0.85 | 1.0 | 0.9 |
 | MOBIL politeness `p` / threshold | 0.5 / 0.45 | 0.15 / 0.15 | 0.4 / 0.4 |
@@ -146,8 +146,12 @@ hourly flow (veh/h) = AADT(location) × K × D × weekday × demandSlider × pea
 K: AM 0.062, midday 0.05, PM 0.07
 D: 0.56 (midday 0.5)
 weekday: 1.10 (or 1.0 for "average day")
-peakShape: 0.7 + 0.3·exp(−((t − peak) / 3000 s)²)    AM peak 7:45, PM peak 5:15, midday flat
+peakShape: measured hourly counts at A188 (N of Basse) for this direction, mean of Oct 28–30 2025,
+           interpolated between hour midpoints and divided by the busiest hour in the period's first 4 hours
+           (midday flat). HP in index.html.
 ```
+
+Before the Dec 2026 recalibration, peakShape was `0.7 + 0.3·exp(−((t − peak)/3000 s)²)` with the AM peak at 7:45 and the PM peak at 5:15. That held near-peak volume to 8:30 AM, while the counts fall by a third after 8 AM.
 
 ### Ramp volume solver (in `plan()`)
 
@@ -155,6 +159,7 @@ peakShape: 0.7 + 0.3·exp(−((t − peak) / 3000 s)²)    AM peak 7:45, PM peak
 2. Between consecutive count stations, the gap between the target mainline flow and the running flow is added to on-ramps (if the target is higher) or off-ramps (if lower). Freeway connectors take 3× weight.
 3. On-ramp caps: 1,000 veh/h for local ramps, 1,700 veh/h per lane for freeway connectors.
 4. `pOff = off / upstream flow`, capped at 0.85.
+5. The last stretch (last station to the end) is balanced against the first station beyond the end, if there is one. Before Dec 2026 it wasn't balanced at all, so southbound the I-35 South exit took only its 12% base share. The corridor carries about 140,000 north of the I-35 interchange and 80,000 south of it, so the exit now takes about 43%. Northbound, the Donella and Frontage Rd exits now bring the flow toward the 114,675 north of Loop 1604.
 
 ## 5. Corridor data
 
@@ -425,6 +430,40 @@ Findings:
 - **Weavers raise hard braking by 5–15%,** growing with share and aggressiveness. Weavers make 2–4× as many lane changes and spend about 38% of their time in the left lane.
 - **Weavers gain 6–9 mph over typical drivers in the same traffic** (about 36 against 30 mph at 10%), more as they get more aggressive.
 - **But corridor trip time improves with more weavers** (−9% mean and −15% peak at 30%), and typical drivers get faster too. This comes from capacity, not weaving: weavers keep shorter time gaps (down to 0.6 s), which packs more cars per lane, the same mechanism that makes assertive AVs help. The model has no crashes or crash risk, so short gaps cost nothing here. Don't read it as "weaving helps traffic". Separating the gap effect from the lane-change effect (weavers with normal gaps) is a cheap next run.
+
+### Recalibration against observed trip times (Dec 2026)
+
+Check: weekday travel times over NB chain 2,600–11,000 m (just north of I-35 to just south of I-410, 5.2 mi, about 5.0 min at the limit) from one commuter's phone location history, Dec 2025 – Dec 2026 (109 PM northbound and 167 AM southbound trips; raw data not in the repo), against the model's median for non-truck cars entering in the same 15 minutes, 100% demand, seeds 1–3.
+
+Before (T = 1.2 s): PM northbound matched until 4:30, then ran 7.8–8.3 min against about 6–7.3 observed, and stayed jammed after 5:45 when observed traffic was back at free flow (4.6–4.9). AM southbound was far off: 9.3 min at 7:15 (observed 5.4 over 130 trips), 12–18 min from 7:30 to 8:45 (observed about 5).
+
+Diagnosis (AM southbound): queues from two lane drops at exits, Hildebrand (4 → 3) and I-35 South (4 → 3). The model passed only about 5,100 veh/h at A188 while jammed, where TxDOT measured 5,807–6,081 veh/h southbound 7–8 AM with traffic observed at about 60 mph. The 3-lane section stalled at about 1,750 veh/h/lane. Geometry matches OSM.
+
+Changes, each needed (tested one at a time on seed 1; none alone fixed AM southbound):
+1. End-of-corridor balancing in the ramp solver (above).
+2. Measured hourly peak shape (above).
+3. Drivers leave an ending lane from 1,800 m.
+4. Human time gap 0.9 s (was 1.2), so lanes reach about 2,000 veh/h before breaking down. Noise and reaction lag eat into IDM's nominal capacity, so T here is a calibration parameter, not a measured headway. AV gaps were scaled by the same 0.75 to keep their relation to people.
+
+After (3 seeds; observed in brackets):
+
+| Stretch, 15-min bin | Model | Observed |
+|---|---|---|
+| AM SB 7:15 | 6.0–6.2 | 5.4 |
+| AM SB 7:30 | 6.4–6.6 | 5.0 |
+| AM SB 8:00 | 6.4–8.7 | 4.9 (6 trips) |
+| PM NB 16:45–17:30 | 6.1–7.7 | 6.0–7.3 |
+| PM NB 17:45–18:15 | 6.2–7.1 | 4.6–4.9 |
+
+- End to end, PM northbound is 19.1–21.4 min mean and 21.3–22.5 min peak, against 19.1 / 24.9 before. The PM jam north of I-410 is kept: about 18–22 mph at Nakoma–Wurzbach at 5:00–5:30 PM.
+- AM northbound and midday in both directions run near free flow.
+- PM southbound (counter-peak) is still heavily congested: 36 min peak, down from 43. That's likely too high. The model uses D = 0.56 for every direction, while A188 measured only 5,171 veh/h southbound at the PM peak, against about 5,700 in the model.
+- Remaining gaps:
+  - Model AM peak demand at A188 is about 17% under the measured 6,081 veh/h.
+  - Counter-peak demand is too high.
+  - Next step: replace `K × D` with measured directional hourly shares (A188: hourly count ÷ 3-day total) and re-check the 3-lane sections.
+  - Jams linger 15–30 min longer than observed after the peak in both directions.
+- **The AV and rule-breaker sweeps above were run before this recalibration;** re-run them before quoting levels. The page's sweep chart says so.
 
 ## 8. Known gaps and next steps (ordered roughly by value)
 
