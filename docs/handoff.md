@@ -463,7 +463,64 @@ After (3 seeds; observed in brackets):
   - Counter-peak demand is too high.
   - Next step: replace `K × D` with measured directional hourly shares (A188: hourly count ÷ 3-day total) and re-check the 3-lane sections.
   - Jams linger 15–30 min longer than observed after the peak in both directions.
-- **The AV and rule-breaker sweeps above were run before this recalibration;** re-run them before quoting levels. The page's sweep chart says so.
+- The AV and rule-breaker sweeps above were run before this recalibration. They're superseded by the re-run below.
+
+### Sweeps on the recalibrated model (Dec 2026, current)
+
+All 159 runs, same scenarios as before, northbound weekday PM, 4:30–6:00 PM, seeds 1–3, run with `tools/sweep_node.js` (8 in parallel, about 25 min). Node gives different evenings per seed than a browser; 3-seed means agreed within seed noise on three cases checked against the browser. Raw runs: `data/sweeps/nb-pm-2025-recal-av.csv` and `nb-pm-2025-recal-behavior.csv`. The page's SWEEP constant is from `python tools/summarize_sweep.py data/sweeps/nb-pm-2025-recal-av.csv out.json`. The no-AV baseline varies about ±1.5 min (±7%) between seeds on mean trip.
+
+Demand 100%:
+
+| Scenario | Mean trip | Peak trip | Hard brakes | Out, veh/h | Max waiting | Backup |
+|---|---|---|---|---|---|---|
+| No AVs | 21.6 | 25.3 | 76 | 6,210 | 1,767 | 1,188 |
+| Cautious 10 / 20 / 30 / 50 / 75 / 100% | 19.6 / 21.1 / 18.2 / 17.1 / 15.2 / 13.9 | 22.0 / 23.7 / 20.1 / 19.1 / 16.8 / 14.6 | 62 / 53 / 37 / 24 / 13 / 11 | 6,398 / 6,522 / 6,446 / 6,515 / 6,273 / 5,762 | 1,820 / 2,337 / 2,968 / 3,929 / 5,985 / 8,296 | 1,288 / 2,057 / 2,693 / 3,670 / 5,638 / 7,785 |
+| Assertive 10 / 20 / 30 / 50 / 75 / 100% | 18.4 / 18.2 / 18.1 / 14.3 / 13.5 / 12.8 | 22.5 / 20.1 / 21.3 / 15.9 / 15.6 / 13.2 | 70 / 72 / 75 / 58 / 58 / 57 | 6,416 / 6,485 / 6,691 / 6,840 / 7,159 / 7,627 | 1,202 / 1,232 / 1,007 / 1,084 / 1,042 / 982 | 889 / 992 / 785 / 920 / 872 / 791 |
+| Damping 10 / 20 / 30 / 50 / 75 / 100% | 21.1 / 20.3 / 19.8 / 19.2 / 18.7 / 17.0 | 24.8 / 23.5 / 22.9 / 21.5 / 20.0 / 18.3 | 37 / 20 / 12 / 11 / 13 / 13 | 6,440 / 6,644 / 6,623 / 6,209 / 5,846 / 5,055 | 1,431 / 1,396 / 1,792 / 3,505 / 5,712 / 8,594 | 1,030 / 1,106 / 1,534 / 3,184 / 5,281 / 8,150 |
+| Ramp meters on | 19.5 | 21.7 | 67 | 6,254 | 1,817 | 1,289 |
+
+Demand 85%:
+
+| Scenario | Mean trip | Peak trip | Hard brakes | Out, veh/h | Max waiting | Backup |
+|---|---|---|---|---|---|---|
+| No AVs | 13.0 | 13.3 | 28 | 5,394 | 221 | 126 |
+| Cautious 10 / 20 / 30 / 50 / 75 / 100% | 13.1 / 13.2 / 13.4 / 14.0 / 13.9 / 13.6 | 13.4 / 13.5 / 13.9 / 14.8 / 14.5 / 14.2 | 26 / 25 / 24 / 20 / 13 / 10 | 5,567 / 5,833 / 6,096 / 6,253 / 6,098 / 5,634 | 320 / 352 / 452 / 839 / 1,833 / 4,265 | 190 / 253 / 328 / 650 / 1,555 / 3,858 |
+| Assertive 10 / 20 / 30 / 50 / 75 / 100% | 12.9 / 12.8 / 12.7 / 12.5 / 12.3 / 12.2 | 13.3 / 13.0 / 13.0 / 12.7 / 12.5 / 12.3 | 27 / 26 / 24 / 23 / 24 / 27 | 5,398 / 5,410 / 5,452 / 5,472 / 5,588 / 5,937 | 181 / 333 / 118 / 54 / 130 / 334 | 71 / 234 / 50 / 5 / 65 / 266 |
+| Damping 10 / 20 / 30 / 50 / 75 / 100% | 13.1 / 13.2 / 13.4 / 15.0 / 16.5 / 15.8 | 13.4 / 13.4 / 13.9 / 16.2 / 17.7 / 17.4 | 18 / 12 / 9 / 6 / 10 / 18 | 5,468 / 5,683 / 5,947 / 6,426 / 5,818 / 5,017 | 295 / 198 / 304 / 276 / 1,549 / 4,495 | 191 / 95 / 194 / 187 / 1,295 / 4,107 |
+| Ramp meters on | 13.0 | 13.3 | 28 | 5,380 | 205 | 123 |
+
+Lane campers and weavers (100% demand):
+
+| Campers | Weavers | Aggressiveness | Mean trip | Peak trip | Hard brakes | Out, veh/h | Max waiting |
+|---|---|---|---|---|---|---|---|
+| 0% | 0% | - | 21.6 | 25.3 | 76.0 | 6,210 | 1,767 |
+| 5% | 0% | - | 19.6 (−9%) | 22.8 (−10%) | 72.1 (−5%) | 6,345 | 1,545 |
+| 10% | 0% | - | 21.1 (−2%) | 23.8 (−6%) | 75.5 (−1%) | 6,279 | 1,587 |
+| 15% | 0% | - | 19.5 (−10%) | 21.4 (−15%) | 69.5 (−9%) | 6,414 | 1,447 |
+| 25% | 0% | - | 18.9 (−12%) | 21.6 (−15%) | 69.7 (−8%) | 6,306 | 1,498 |
+| 40% | 0% | - | 18.2 (−16%) | 20.0 (−21%) | 65.8 (−13%) | 6,467 | 1,159 |
+| 0% | 5% | 1.0 | 20.3 (−6%) | 22.5 (−11%) | 74.9 (−1%) | 6,331 | 1,464 |
+| 0% | 10% | 0.5 | 19.9 (−8%) | 22.2 (−12%) | 73.1 (−4%) | 6,411 | 1,236 |
+| 0% | 10% | 1.0 | 19.1 (−11%) | 22.3 (−12%) | 75.1 (−1%) | 6,378 | 1,005 |
+| 0% | 10% | 1.5 | 17.7 (−18%) | 21.0 (−17%) | 67.2 (−12%) | 6,466 | 854 |
+| 0% | 10% | 2.0 | 17.7 (−18%) | 19.5 (−23%) | 69.8 (−8%) | 6,443 | 763 |
+| 0% | 20% | 1.0 | 16.8 (−22%) | 18.5 (−27%) | 62.8 (−17%) | 6,515 | 744 |
+| 0% | 30% | 1.0 | 15.3 (−29%) | 16.2 (−36%) | 46.8 (−38%) | 6,364 | 503 |
+| 15% | 10% | 1.0 | 17.7 (−18%) | 19.4 (−23%) | 68.6 (−10%) | 6,501 | 840 |
+
+Findings, and what changed from the old calibration:
+
+- **Hard braking is about 2.7× higher across the board** (76 against 28 per vehicle-hour with no AVs) because of the shorter human gaps. Nothing checks this metric against real data, so compare it only between scenarios.
+- **Assertive AVs are still the only type that improves everything together.**
+  - At 50%: mean trip −34%, throughput +10%, fewer cars waiting.
+  - At 100%: throughput +23%.
+  - Hard braking only falls at 50% and above.
+- **Damping AVs are still the best for smoothness:** hard braking −51% at 10% and −74% at 20%, with a small trip-time gain. Above 30% they cut throughput and hold thousands of cars at the entrances, as before.
+- **Cautious AVs now help trip time even at 10–30%** (they made it slightly worse on the old model) and cut hard braking steadily. Above 20%, waiting at the entrances grows fast (3,900 at 50%), so part of the trip-time gain is cars held back, as before.
+- **Ramp meters:** mean trip −10%, waiting unchanged.
+- **Campers now seem to help a little** (−10 to −16% at 15–40%). That's at most twice the seed noise, but it's consistent. They change lanes about a third less and cruise at the limit, so they cause fewer disturbances. The model still has no cost for being stuck behind a camper, so don't read this as a recommendation.
+- **Weavers still "help"** (−29% mean trip at 30%), for the same reason as before: their gaps (about 0.68 s at aggressiveness 1) are shorter than everyone else's, which adds capacity, and the model has no crashes. The run separating gap length from lane changes is still worth doing.
+- **At 85% demand there's almost no congestion** (13.0 min, near free flow), so only throughput, hard braking and entrance waits move.
 
 ## 8. Known gaps and next steps (ordered roughly by value)
 
@@ -500,6 +557,7 @@ After (3 seeds; observed in brackets):
 | `runBaseline()`, `BASE`, `metricsAt()`, `updImpact()` | The Impact card: replays the same seed and settings without AVs, without campers and weavers, or without both (`blMode`) to 6:15 PM (or snapshots the current run), then compares at the current clock time |
 | `FOL`, `follow()`, `track()`, `ended()`, `updFollow()` | Follow one car: `c.id` (the car's own stream seed) identifies the same driver across runs with the same seed. `track()` records `[t, s, v, lane, hard-brake count]` every second. A restart keeps the old trace as `FOL.prev`, and a baseline run records the same driver into `BFOL`, which becomes `FOL.base`. The panel compares them over the stretch all traces cover |
 | `c.nlc`, `c.nhb`, `c.bh`, `c.kr`, `c.mg`, `c.bs`, `c.cf` | Per-car lane-change and hard-brake counts, rule-breaker type, keep-right bias, minimum gap, accepted follower braking (× `P.bsafe`) and lane-check interval factor |
+| `tools/sweep_node.js` | Headless sweep in plain Node with a stub DOM (no browser). Same metrics as `tools/sweep.js` plus per-driver-type stats. Different evenings per seed than in a browser; 3-seed means agree |
 | `SWEEP`, `drawSweep()` | Sweep means by demand, AV type and share (from `tools/summarize_sweep.py`), charted against AV share |
 
 ### Testing approach used
